@@ -274,8 +274,8 @@ export function HeroSection({ onOpenAuth }: { onOpenAuth?: () => void }) {
                 gap: 6,
                 padding: "0 10px 0 12px",
                 height: 40,
-                background: "oklch(0.21 0.006 285.885 / 0.85)",
-                color: "oklch(0.985 0 0)",
+                background: "#1a6b2a",
+                color: "#ffffff",
                 fontSize: 15,
                 fontWeight: 500,
                 lineHeight: "21.43px",
@@ -285,12 +285,10 @@ export function HeroSection({ onOpenAuth }: { onOpenAuth?: () => void }) {
                 cursor: "pointer",
               }}
               onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.background =
-                  "oklch(0.21 0.006 285.885 / 1)";
+                (e.currentTarget as HTMLElement).style.background = "#155722";
               }}
               onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.background =
-                  "oklch(0.21 0.006 285.885 / 0.85)";
+                (e.currentTarget as HTMLElement).style.background = "#1a6b2a";
               }}
             >
               Essayer Gratuitement

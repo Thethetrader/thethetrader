@@ -17,6 +17,7 @@ import SupportAdminChat from './SupportAdminChat';
 import HomeFeed, { ShareChannel } from './HomeFeed';
 import ThemeToggle from './ThemeToggle';
 import { useTheme } from '../contexts/ThemeContext';
+import { BookOpen, TrendingUp, Bitcoin, DollarSign, LayoutDashboard, Calendar, BarChart2, CheckSquare, Star, Video, Bell, Mic, Send, Home, Trash2 } from 'lucide-react';
 import { subscribeSupportPush } from '../utils/support-push';
 
 // Composant Profit Factor Gauge
@@ -250,6 +251,25 @@ const FEED_SHARE_CHANNELS: ShareChannel[] = [
   { id: 'fondamentaux',   label: '📚 Fondamentaux' },
 ];
 
+function AnimatedNumber({ value, suffix = '', prefix = '' }: { value: number; suffix?: string; prefix?: string }) {
+  const [display, setDisplay] = React.useState(0);
+  React.useEffect(() => {
+    if (value === 0) { setDisplay(0); return; }
+    let frame: number;
+    const start = performance.now();
+    const duration = 800;
+    const animate = (now: number) => {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - (1 - progress) ** 3;
+      setDisplay(Math.round(eased * value));
+      if (progress < 1) frame = requestAnimationFrame(animate);
+    };
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return <>{prefix}{display}{suffix}</>;
+}
+
 export default function AdminInterface() {
 
   const [selectedChannel, setSelectedChannel] = useState({ id: 'fondamentaux', name: 'fondamentaux' });
@@ -260,6 +280,31 @@ export default function AdminInterface() {
   const [contentReady, setContentReady] = useState(true);
   const contentReadyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [sessionToken, setSessionToken] = useState<string | undefined>(undefined);
+
+  const { isDark } = useTheme();
+
+  const signalStatusBadge = (status: string) => {
+    const map: Record<string, { cls: string; label: string; dot?: boolean }> = {
+      ACTIVE: { cls: 'signal-badge signal-badge-active', label: 'ACTIF', dot: true },
+      WIN:    { cls: 'signal-badge signal-badge-win',    label: 'WIN' },
+      LOSS:   { cls: 'signal-badge signal-badge-loss',   label: 'LOSS' },
+      BE:     { cls: 'signal-badge signal-badge-be',     label: 'BE' },
+      CLOSED: { cls: 'signal-badge signal-badge-closed', label: 'FERMÉ' },
+    };
+    const cfg = map[status] ?? { cls: 'signal-badge signal-badge-closed', label: status };
+    return (
+      <span className={cfg.cls}>
+        {cfg.dot && <span className="badge-active-dot" />}
+        {cfg.label}
+      </span>
+    );
+  };
+
+  const signalTypeBadge = (type: string) => (
+    <span className={type === 'SELL' ? 'dir-badge dir-badge-sell' : 'dir-badge dir-badge-buy'}>
+      {type}
+    </span>
+  );
 
   const handleFeedShareToChannel = async (channelId: string, content: string) => {
     await addMessage({ channel_id: channelId, content, author: 'Admin', author_type: 'admin' as const });
@@ -2344,6 +2389,21 @@ const dailyPnLChartData = useMemo(
 
   const getThisMonthSignalsForMonth = (): number => getThisMonthSignals().length;
 
+  // Fonctions Journal Signaux DYNAMIQUES selon statsPeriod (jour / mois)
+  const getSignalsForStatsDisplay = () => statsPeriod === 'jour' ? getTodaySignals() : getThisMonthSignals();
+
+  const calculateWinRateSignalsForDisplay = (): number => {
+    const closed = getSignalsForStatsDisplay().filter(s => s.status !== 'ACTIVE');
+    if (closed.length === 0) return 0;
+    return Math.round((closed.filter(s => s.status === 'WIN').length / closed.length) * 100);
+  };
+
+  const calculateTotalPnLSignalsForDisplay = (): number => {
+    return getSignalsForStatsDisplay()
+      .filter(s => s.pnl && s.status !== 'ACTIVE')
+      .reduce((total, s) => total + parsePnL(s.pnl), 0);
+  };
+
   // Fonctions pour les statistiques des trades personnels - DYNAMIQUES selon mois sélectionné
   const calculateTotalPnLTrades = (): number => {
     const monthTrades = getTradesForSelectedAccount.filter(t => {
@@ -4200,69 +4260,7 @@ const dailyPnLChartData = useMemo(
         notifyNewSignal(savedSignal);
       }
       
-              // Si c'est un salon general-chat, envoyer aussi un message dans le chat
-        if (['general-chat-2', 'general-chat-3', 'general-chat-4'].includes(selectedChannel.id)) {
-        // Calculer le ratio R:R
-        const entry = parseFloat(signalData.entry) || 0;
-        const tp = parseFloat(signalData.takeProfit) || 0;
-        const sl = parseFloat(signalData.stopLoss) || 0;
-        
-        let rr = 'N/A';
-        if (entry > 0 && tp > 0 && sl > 0) {
-          if (signalData.type === 'BUY') {
-            const reward = Math.abs(tp - entry);
-            const risk = Math.abs(entry - sl);
-            rr = reward > 0 && risk > 0 ? (reward / risk).toFixed(2) : 'N/A';
-          } else { // SELL
-            const reward = Math.abs(entry - tp);
-            const risk = Math.abs(sl - entry);
-            rr = reward > 0 && risk > 0 ? (reward / risk).toFixed(2) : 'N/A';
-          }
-        }
-        
-        console.log('🔍 Debug savedSignal:', savedSignal);
-        console.log('🔍 Debug referenceNumber:', savedSignal.referenceNumber);
-        
-        const signalMessage = `🚀 **${signalData.type} ${signalData.symbol || 'N/A'}** ${savedSignal.referenceNumber || ''}\n` +
-          `📊 Entry: ${signalData.entry || 'N/A'}\n` +
-          `🎯 TP: ${signalData.takeProfit || 'N/A'}\n` +
-          `🛑 SL: ${signalData.stopLoss || 'N/A'}\n` +
-          `📐 R:R ${rr}\n` +
-          `[SIGNAL_ID:${savedSignal.id}]`;
-        
-        try {
-          // Convertir l'image en base64 pour la persistance
-          let imageBase64: string | undefined;
-          if (signalData.image) {
-            const reader = new FileReader();
-            imageBase64 = await new Promise((resolve) => {
-              reader.onload = () => resolve(reader.result as string);
-              reader.readAsDataURL(signalData.image!);
-            });
-          }
-          
-          const messageData = {
-            channel_id: selectedChannel.id,
-            content: signalMessage,
-            author: currentUsername,
-            author_type: 'admin' as const,
-            author_avatar: profileImage || undefined,
-            attachment_data: imageBase64,
-            attachment_type: signalData.image ? signalData.image.type : undefined,
-            attachment_name: signalData.image ? signalData.image.name : undefined
-          };
-          
-          await addMessage(messageData);
-          console.log('✅ Message signal avec image envoyé dans general-chat-2');
-        } catch (error) {
-          console.error('❌ Erreur envoi message signal:', error);
-        }
-      }
-      
-      // Pas d'alerte pour general-chat-2, le message apparaît directement dans le chat
-      if (selectedChannel.id !== 'general-chat-2') {
-        console.log('Signal créé et sauvé en base ! ✅');
-      }
+      console.log('Signal créé et sauvé en base ! ✅');
     } else {
       console.error('❌ Erreur sauvegarde signal');
       console.error('Erreur lors de la sauvegarde du signal');
@@ -5050,9 +5048,9 @@ const dailyPnLChartData = useMemo(
     const isJournalSignaux = selectedChannel.id !== 'trading-journal';
     
     return (
-            <div className="bg-gray-900 text-white p-2 md:p-4 h-full overflow-y-auto" style={{ paddingTop: (isMobile && isJournalSignaux) ? 'calc(20px - 0.5cm)' : '80px', touchAction: 'pan-y', maxWidth: '100%', overflowX: 'clip' }}>
+            <div className="p-2 md:p-4 h-full overflow-y-auto" style={{ paddingTop: '80px', touchAction: 'pan-y', maxWidth: '100%', overflowX: 'clip', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
       {/* Header */}
-      <div className="mb-6 md:mb-8 border-b border-gray-600 pb-4">
+      <div className="mb-6 md:mb-8 border-b border-gray-600 pb-4" style={{ minHeight: '72px' }}>
         {/* Sélecteur de compte - MOBILE (pas sur TPLN model) */}
         {selectedChannel.id === 'trading-journal' && (
           <div className="flex md:hidden items-center gap-2 mb-4">
@@ -5196,7 +5194,7 @@ const dailyPnLChartData = useMemo(
         </div>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start" style={{ maxWidth: '100%' }} key={(selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model') ? `perso-calendar-${calendarKey}` : `signaux-calendar-${calendarKey}`}>
+      <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start" style={{ maxWidth: '100%' }} key={`calendar-${selectedChannel.id}-${calendarKey}`}>
         {/* Calendrier principal */}
         <div className="flex-1 w-full" style={{ maxWidth: '100%' }}>
           {/* Jours de la semaine */}
@@ -5661,23 +5659,29 @@ const dailyPnLChartData = useMemo(
         </div>
 
         {/* Panneau des statistiques */}
-        <div className="w-full lg:w-80 bg-gray-800 rounded-xl p-4 md:p-6" style={{ paddingTop: (selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model') ? 'calc(1rem + 1cm)' : '1rem' }}>
+        <div
+          key={`stats-panel-${selectedChannel.id}-${statsPeriod}`}
+          className="page-enter w-full lg:w-80 rounded-xl p-4 md:p-5"
+          style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', boxShadow: 'var(--card-shadow-md)' }}
+        >
           {/* Métriques principales */}
-          <div className="space-y-2 mb-8">
-            {/* Mois / Jour - uniquement Journal perso et TPLN model */}
-            {(selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model') && (
+          <div className="space-y-2 mb-8 card-stagger">
+            {/* Mois / Jour - Journal perso, TPLN model et Journal Signaux */}
+            {(selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model' || selectedChannel.id === 'calendrier' || selectedChannel.id === 'calendar') && (
               <div className="flex gap-2 mb-4">
                 <button
                   type="button"
                   onClick={() => setStatsPeriod('mois')}
-                  className={`flex-1 py-2 rounded-lg text-sm font-medium ${statsPeriod === 'mois' ? 'bg-gray-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}
+                  className="flex-1 py-2 rounded-lg text-sm font-semibold transition-all admin-btn-press"
+                  style={{ background: statsPeriod === 'mois' ? '#22c55e' : 'var(--bg-tertiary)', color: statsPeriod === 'mois' ? '#fff' : 'var(--text-secondary)', border: '1px solid var(--border-color)' }}
                 >
                   Mois
                 </button>
                 <button
                   type="button"
                   onClick={() => setStatsPeriod('jour')}
-                  className={`flex-1 py-2 rounded-lg text-sm font-medium ${statsPeriod === 'jour' ? 'bg-gray-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}
+                  className="flex-1 py-2 rounded-lg text-sm font-semibold transition-all admin-btn-press"
+                  style={{ background: statsPeriod === 'jour' ? '#22c55e' : 'var(--bg-tertiary)', color: statsPeriod === 'jour' ? '#fff' : 'var(--text-secondary)', border: '1px solid var(--border-color)' }}
                 >
                   Jour
                 </button>
@@ -5704,18 +5708,10 @@ const dailyPnLChartData = useMemo(
               }
               
               return (
-                <div className={`border rounded-lg p-4 border ${
-                  displayPnl >= 0 ? 'bg-green-200/20 border-green-200/30' : 'bg-loss/20 border-loss/30'
-                }`}>
-                  <div className={`text-sm mb-1 ${
-                    displayPnl >= 0 ? 'text-green-100' : 'text-loss'
-                  }`}>
-                    {displayLabel}
-                  </div>
-                  <div className={`text-2xl font-bold ${
-                    displayPnl >= 0 ? 'text-green-100' : 'text-loss'
-                  }`}>
-                    {displayPnl >= 0 ? '+' : ''}${displayPnl}
+                <div className="admin-card rounded-xl p-4" style={{ background: displayPnl >= 0 ? 'rgba(34,197,94,0.1)' : 'rgba(211,115,115,0.1)', border: `1px solid ${displayPnl >= 0 ? 'rgba(34,197,94,0.3)' : 'rgba(211,115,115,0.3)'}` }}>
+                  <div className="text-sm mb-1" style={{ color: displayPnl >= 0 ? '#86efac' : 'var(--loss-color)' }}>{displayLabel}</div>
+                  <div className="text-2xl font-bold stat-pop" style={{ color: displayPnl >= 0 ? '#86efac' : 'var(--loss-color)' }}>
+                    {displayPnl >= 0 ? '+' : '-'}<AnimatedNumber value={Math.abs(displayPnl)} prefix="$" />
                   </div>
                 </div>
               );
@@ -5723,81 +5719,68 @@ const dailyPnLChartData = useMemo(
 
             {/* Pnl pour TPLN model - affiche le PnL selon statsPeriod (jour/mois) ou du jour cliqué si un jour est sélectionné */}
             {selectedChannel.id === 'tpln-model' && (() => {
-              // Si un jour est sélectionné (modal ouvert), afficher le PnL de ce jour
               const isDaySelected = showTradesModal && selectedTradesDate != null;
               const tradesForDay = isDaySelected && selectedTradesDate ? getTradesForDate(selectedTradesDate) : [];
               const dayPnl = Math.round(tradesForDay.reduce((sum, t) => sum + parsePnL(t.pnl || '0'), 0));
-              
-              // Sinon, utiliser le PnL selon statsPeriod (jour ou mois)
               const periodPnl = Math.round(calculateTotalPnLTradesForDisplay());
-              
               const displayPnl = isDaySelected ? dayPnl : periodPnl;
-              const displayLabel = isDaySelected 
-                ? 'PnL (ce jour)' 
-                : (statsPeriod === 'jour' ? 'P&L du jour' : 'P&L du mois');
-              
+              const displayLabel = isDaySelected ? 'PnL (ce jour)' : (statsPeriod === 'jour' ? 'P&L du jour' : 'P&L du mois');
               return (
-                <div className={`border rounded-lg p-4 border ${
-                  displayPnl >= 0 ? 'bg-green-200/20 border-green-200/30' : 'bg-loss/20 border-loss/30'
-                }`}>
-                  <div className={`text-sm mb-1 ${
-                    displayPnl >= 0 ? 'text-green-100' : 'text-loss'
-                  }`}>
-                    {displayLabel}
-                  </div>
-                  <div className={`text-2xl font-bold ${
-                    displayPnl >= 0 ? 'text-green-100' : 'text-loss'
-                  }`}>
-                    {displayPnl >= 0 ? '+' : ''}${displayPnl}
+                <div className="admin-card rounded-xl p-4" style={{ background: displayPnl >= 0 ? 'rgba(34,197,94,0.1)' : 'rgba(211,115,115,0.1)', border: `1px solid ${displayPnl >= 0 ? 'rgba(34,197,94,0.3)' : 'rgba(211,115,115,0.3)'}` }}>
+                  <div className="text-sm mb-1" style={{ color: displayPnl >= 0 ? '#86efac' : 'var(--loss-color)' }}>{displayLabel}</div>
+                  <div className="text-2xl font-bold stat-pop" style={{ color: displayPnl >= 0 ? '#86efac' : 'var(--loss-color)' }}>
+                    {displayPnl >= 0 ? '+' : '-'}<AnimatedNumber value={Math.abs(displayPnl)} prefix="$" />
                   </div>
                 </div>
               );
             })()}
 
-            {/* Résultat (somme des R du mois) - Journal Signaux uniquement */}
+            {/* Résultat (somme des R) - Journal Signaux — respecte statsPeriod */}
             {(selectedChannel.id === 'calendrier' || selectedChannel.id === 'calendar') && (() => {
-              const totalR = calculateTotalPnLForMonth();
+              const totalR = calculateTotalPnLSignalsForDisplay();
               const isPositive = totalR >= 0;
+              const absR = Math.abs(totalR);
+              const label = statsPeriod === 'jour' ? 'Résultat du jour' : 'Résultat du mois';
               return (
-                <div className={`border rounded-lg p-4 ${isPositive ? 'bg-green-200/20 border-green-200/30' : 'bg-loss/20 border-loss/30'}`}>
-                  <div className={`text-sm mb-1 ${isPositive ? 'text-green-100' : 'text-loss'}`}>Résultat</div>
-                  <div className={`text-2xl font-bold ${isPositive ? 'text-green-100' : 'text-loss'}`}>
-                    {isPositive ? '+' : ''}{totalR % 1 === 0 ? totalR : totalR.toFixed(1)}R
+                <div className="admin-card rounded-xl p-4" style={{ background: isPositive ? 'rgba(34,197,94,0.1)' : 'rgba(211,115,115,0.1)', border: `1px solid ${isPositive ? 'rgba(34,197,94,0.3)' : 'rgba(211,115,115,0.3)'}` }}>
+                  <div className="text-sm mb-1" style={{ color: isPositive ? '#86efac' : 'var(--loss-color)' }}>{label}</div>
+                  <div className="text-2xl font-bold stat-pop" style={{ color: isPositive ? '#86efac' : 'var(--loss-color)' }}>
+                    {isPositive ? '+' : '-'}<AnimatedNumber value={Math.round(absR)} suffix="R" />
                   </div>
                 </div>
               );
             })()}
 
             {/* Win Rate */}
-            <div className="bg-blue-600/20 border-blue-500/30 rounded-lg py-1 px-4 border flex items-center justify-between">
+            <div className="admin-card rounded-xl py-2 px-4 flex items-center justify-between" style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)' }}>
               <div className="flex-1">
-              <div className="text-sm text-blue-300 mb-1">Win Rate</div>
-              <div className="text-2xl font-bold text-blue-200">
-                {(selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model') ? calculateWinRateTradesForDisplay() : calculateWinRate()}%
+                <div className="text-sm mb-1" style={{ color: '#93c5fd' }}>Win Rate</div>
+                <div className="text-2xl font-bold stat-pop" style={{ color: '#bfdbfe' }}>
+                  <AnimatedNumber value={(selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model') ? calculateWinRateTradesForDisplay() : calculateWinRateSignalsForDisplay()} suffix="%" />
                 </div>
               </div>
               <div style={{ marginLeft: '-4cm' }}>
                 <WinRateGauge
-                  {...((selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model') ? getWinsAndLossesTradesForDisplay() : getWinsAndLosses())}
+                  {...((selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model') ? getWinsAndLossesTradesForDisplay() : (() => { const s = getSignalsForStatsDisplay().filter(x => x.status !== 'ACTIVE'); return { totalWins: s.filter(x => x.status === 'WIN').length, totalLosses: s.filter(x => x.status === 'LOSS').length }; })())}
                 />
               </div>
             </div>
 
             {/* Profit Factor (Journal perso et TPLN model) - pas sur Journal Signaux */}
             {(selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model') && (
-            <div className="bg-gray-700 rounded-lg p-4 border border-gray-600 flex items-center justify-between">
+            <div className="admin-card rounded-xl p-4 flex items-center justify-between" style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-color)' }}>
               <div className="flex-1">
-                <div className="text-sm text-gray-400 mb-1 flex items-center gap-1">
+                <div className="text-sm mb-1 flex items-center gap-1" style={{ color: 'var(--text-secondary)' }}>
                   Profit Factor
                   <div className="group relative">
-                    <span className="text-gray-400 cursor-help">?</span>
-                    <div className="absolute left-0 bottom-full mb-2 w-48 p-2 bg-gray-800 text-xs text-white rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 border border-gray-600">
+                    <span className="cursor-help" style={{ color: 'var(--text-muted)' }}>?</span>
+                    <div className="absolute left-0 bottom-full mb-2 w-48 p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 text-xs" style={{ background: 'var(--bg-secondary)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', boxShadow: 'var(--card-shadow-md)' }}>
                       Ratio gains totaux<br />sur pertes totales
                     </div>
                   </div>
                 </div>
-                <div className="text-2xl font-bold text-white">
-                  {((selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model') ? 
+                <div className="text-2xl font-bold stat-pop" style={{ color: 'var(--text-primary)' }}>
+                  {((selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model') ?
                     (() => {
                       const { totalWins, totalLosses } = getProfitFactorDataTradesForDisplay();
                       return totalLosses > 0 ? (totalWins / totalLosses).toFixed(2) : totalWins > 0 ? '∞' : '0.00';
@@ -5815,45 +5798,55 @@ const dailyPnLChartData = useMemo(
             </div>
             )}
             
-            <div className="grid grid-cols-2 gap-3">
-              <div className="bg-gray-700 rounded-lg p-3 border border-gray-600">
-                <div className="text-xs text-gray-400 mb-1">Trade auj</div>
-                <div className="text-lg font-bold text-blue-400">
-                  {(selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model') ? getTodayTrades().length : getTodaySignalsForMonth()}
+            {(() => {
+              const isSignaux = selectedChannel.id === 'calendrier' || selectedChannel.id === 'calendar';
+              const isTrades = selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model';
+              const todayVal = isTrades ? getTodayTrades().length : getTodaySignals().length;
+              const monthVal = isTrades ? getThisMonthTrades().length : getThisMonthSignals().length;
+              const displayVal = isSignaux ? (statsPeriod === 'jour' ? todayVal : monthVal) : (isTrades ? (statsPeriod === 'jour' ? todayVal : monthVal) : monthVal);
+              const label2 = statsPeriod === 'jour' ? 'Signaux auj' : (isTrades ? 'Trades ce mois' : 'Signaux ce mois');
+              return (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="admin-card rounded-xl p-3" style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-color)' }}>
+                  <div className="text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>{isTrades ? 'Trade auj' : 'Signaux auj'}</div>
+                  <div className="text-lg font-bold stat-pop" style={{ color: '#60a5fa' }}>
+                    <AnimatedNumber value={todayVal} />
+                  </div>
+                </div>
+                <div className="admin-card rounded-xl p-3" style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-color)' }}>
+                  <div className="text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>{label2}</div>
+                  <div className="text-lg font-bold stat-pop" style={{ color: 'var(--text-primary)' }}>
+                    <AnimatedNumber value={statsPeriod === 'jour' ? todayVal : monthVal} />
+                  </div>
                 </div>
               </div>
-              <div className="bg-gray-700 rounded-lg p-3 border border-gray-600">
-                <div className="text-xs text-gray-400 mb-1">Trade ce mois</div>
-                <div className="text-lg font-bold text-white">
-                  {(selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model') ? getThisMonthTrades().length : getThisMonthSignalsForMonth()}
-                </div>
-              </div>
-            </div>
+              );
+            })()}
             
             {selectedChannel.id !== 'tpln-model' && (
             <div className="grid grid-cols-2 gap-3">
-              <div className="bg-gray-700 rounded-lg p-3 border border-gray-600">
-                <div className="text-xs text-gray-400 mb-1">Avg Win</div>
-                <div className="text-lg font-bold text-green-100">
+              <div className="admin-card rounded-xl p-3" style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-color)' }}>
+                <div className="text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>Avg Win</div>
+                <div className="text-lg font-bold stat-pop" style={{ color: '#86efac' }}>
                   {selectedChannel.id === 'trading-journal' ?
-                    (calculateAvgWinTradesForDisplay() > 0 ? `+$${calculateAvgWinTradesForDisplay()}` : '-') :
+                    (calculateAvgWinTradesForDisplay() > 0 ? `+$${calculateAvgWinTradesForDisplay()}` : '–') :
                     (() => {
-                      const wins = getThisMonthSignals().filter(s => s.status === 'WIN' && s.pnl);
-                      if (wins.length === 0) return '-';
+                      const wins = getSignalsForStatsDisplay().filter(s => s.status === 'WIN' && s.pnl);
+                      if (wins.length === 0) return '–';
                       const avg = wins.reduce((sum, s) => sum + parsePnL(s.pnl), 0) / wins.length;
                       return `+${avg.toFixed(1)}R`;
                     })()
                   }
                 </div>
               </div>
-              <div className="bg-gray-700 rounded-lg p-3 border border-gray-600">
-                <div className="text-xs text-gray-400 mb-1">Avg Loss</div>
-                <div className="text-lg font-bold text-loss">
+              <div className="admin-card rounded-xl p-3" style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-color)' }}>
+                <div className="text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>Avg Loss</div>
+                <div className="text-lg font-bold stat-pop" style={{ color: 'var(--loss-color)' }}>
                   {selectedChannel.id === 'trading-journal' ?
-                    (calculateAvgLossTradesForDisplay() > 0 ? `-$${calculateAvgLossTradesForDisplay()}` : '-') :
+                    (calculateAvgLossTradesForDisplay() > 0 ? `-$${calculateAvgLossTradesForDisplay()}` : '–') :
                     (() => {
-                      const losses = getThisMonthSignals().filter(s => s.status === 'LOSS' && s.pnl);
-                      if (losses.length === 0) return '-';
+                      const losses = getSignalsForStatsDisplay().filter(s => s.status === 'LOSS' && s.pnl);
+                      if (losses.length === 0) return '–';
                       const avg = Math.abs(losses.reduce((sum, s) => sum + parsePnL(s.pnl), 0) / losses.length);
                       return `-${avg.toFixed(1)}R`;
                     })()
@@ -5865,32 +5858,32 @@ const dailyPnLChartData = useMemo(
 
             {/* Perf par session (taux de réussite %): sous Avg Win - Asian/London | NY AM/NY PM */}
             {(selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model') && (
-            <div className="bg-gray-700 rounded-lg p-4 border border-gray-600 grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-2">
+            <div className="admin-card rounded-xl p-4 grid grid-cols-2 gap-3" style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-color)' }}>
+              <div className="flex flex-col gap-3">
                 <div>
-                  <div className="text-xs text-gray-400 mb-0.5">Asian</div>
-                  <div className="text-base font-bold text-white">
-                    {getWinRateForSessionDisplay(['18h', 'Open Asian']) !== null ? `${getWinRateForSessionDisplay(['18h', 'Open Asian'])}%` : '–'}
+                  <div className="text-xs mb-0.5" style={{ color: 'var(--text-muted)' }}>Asian</div>
+                  <div className="text-base font-bold stat-pop" style={{ color: 'var(--text-primary)' }}>
+                    {getWinRateForSessionDisplay(['18h', 'Open Asian']) !== null ? <AnimatedNumber value={getWinRateForSessionDisplay(['18h', 'Open Asian'])!} suffix="%" /> : '–'}
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-gray-400 mb-0.5">London</div>
-                  <div className="text-base font-bold text-white">
-                    {getWinRateForSessionDisplay(['London']) !== null ? `${getWinRateForSessionDisplay(['London'])}%` : '–'}
+                  <div className="text-xs mb-0.5" style={{ color: 'var(--text-muted)' }}>London</div>
+                  <div className="text-base font-bold stat-pop" style={{ color: 'var(--text-primary)' }}>
+                    {getWinRateForSessionDisplay(['London']) !== null ? <AnimatedNumber value={getWinRateForSessionDisplay(['London'])!} suffix="%" /> : '–'}
                   </div>
                 </div>
               </div>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-3">
                 <div>
-                  <div className="text-xs text-gray-400 mb-0.5">NY AM</div>
-                  <div className="text-base font-bold text-white">
-                    {getWinRateForSessionDisplay(['NY AM']) !== null ? `${getWinRateForSessionDisplay(['NY AM'])}%` : '–'}
+                  <div className="text-xs mb-0.5" style={{ color: 'var(--text-muted)' }}>NY AM</div>
+                  <div className="text-base font-bold stat-pop" style={{ color: 'var(--text-primary)' }}>
+                    {getWinRateForSessionDisplay(['NY AM']) !== null ? <AnimatedNumber value={getWinRateForSessionDisplay(['NY AM'])!} suffix="%" /> : '–'}
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-gray-400 mb-0.5">NY PM</div>
-                  <div className="text-base font-bold text-white">
-                    {getWinRateForSessionDisplay(['NY PM']) !== null ? `${getWinRateForSessionDisplay(['NY PM'])}%` : '–'}
+                  <div className="text-xs mb-0.5" style={{ color: 'var(--text-muted)' }}>NY PM</div>
+                  <div className="text-base font-bold stat-pop" style={{ color: 'var(--text-primary)' }}>
+                    {getWinRateForSessionDisplay(['NY PM']) !== null ? <AnimatedNumber value={getWinRateForSessionDisplay(['NY PM'])!} suffix="%" /> : '–'}
                   </div>
                 </div>
               </div>
@@ -5912,35 +5905,39 @@ const dailyPnLChartData = useMemo(
               const lossAnalysis = getLossAnalysis();
               if (lossAnalysis.totalLosses > 0) {
                 return (
-                  <div className="bg-gray-700 rounded-lg p-3 mt-3">
+                  <div className="admin-card rounded-xl p-3 mt-3" style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-color)' }}>
                     <div className="flex items-center justify-between mb-3">
-                      <h4 className="text-sm font-medium text-loss">📊 Analyse des Pertes</h4>
+                      <h4 className="text-sm font-semibold flex items-center gap-1.5" style={{ color: 'var(--loss-color)' }}>
+                        <BarChart2 size={13} />
+                        Analyse des Pertes
+                      </h4>
                       <button
                         onClick={() => setShowLossReasonsModal(true)}
-                        className="text-gray-400 hover:text-white transition-colors"
+                        className="transition-colors admin-btn-press"
+                        style={{ color: 'var(--text-muted)' }}
                         title="Gérer les raisons de perte"
                       >
-                        ⚙️
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M4.93 19.07l1.41-1.41M19.07 19.07l-1.41-1.41M20 12h2M2 12h2M12 20v2M12 2v2"/></svg>
                       </button>
                     </div>
                     <div className="space-y-2">
                       <div className="flex justify-between text-sm">
-                        <span className="text-gray-400">Total pertes:</span>
-                        <span className="text-loss">{lossAnalysis.totalLosses}</span>
+                        <span style={{ color: 'var(--text-secondary)' }}>Total pertes:</span>
+                        <span className="font-semibold" style={{ color: 'var(--loss-color)' }}>{lossAnalysis.totalLosses}</span>
                       </div>
                       <div className="flex justify-between text-sm">
-                        <span className="text-gray-400">P&L total pertes:</span>
-                        <span className="text-loss">${lossAnalysis.totalLossPnl}</span>
+                        <span style={{ color: 'var(--text-secondary)' }}>P&L total pertes:</span>
+                        <span className="font-semibold" style={{ color: 'var(--loss-color)' }}>${lossAnalysis.totalLossPnl}</span>
                       </div>
                       {lossAnalysis.reasons.length > 0 ? (
-                        lossAnalysis.reasons.slice(0, 3).map((reason, index) => (
+                        lossAnalysis.reasons.slice(0, 3).map((reason) => (
                           <div key={reason.reason} className="flex justify-between text-xs">
-                            <span className="text-gray-400 truncate">{getCustomLossReasonLabel(reason.reason)}</span>
-                            <span className="text-loss">{reason.count} ({reason.percentage}%)</span>
+                            <span className="truncate" style={{ color: 'var(--text-secondary)' }}>{getCustomLossReasonLabel(reason.reason)}</span>
+                            <span className="font-semibold" style={{ color: 'var(--loss-color)' }}>{reason.count} ({reason.percentage}%)</span>
                           </div>
                         ))
                       ) : (
-                        <div className="text-xs text-gray-500 italic">
+                        <div className="text-xs italic" style={{ color: 'var(--text-muted)' }}>
                           Ajoute des raisons aux pertes pour voir l'analyse
                         </div>
                       )}
@@ -5956,52 +5953,71 @@ const dailyPnLChartData = useMemo(
           {/* Résumé hebdomadaire */}
           <div>
             <h4 className="text-xs font-semibold uppercase tracking-widest mb-3" style={{ color: 'var(--text-muted)' }}>Weekly Breakdown</h4>
-            <div className="space-y-1">
-              {((selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model') ? getWeeklyBreakdownTrades() : getWeeklyBreakdown()).map((weekData, index) => (
-                <div
-                  key={index}
-                  onClick={() => { setSelectedWeek(weekData.weekNum); setShowWeekSignalsModal(true); }}
-                  className="flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer transition-all duration-150"
-                  style={{
-                    borderLeft: `3px solid ${weekData.isCurrentWeek ? '#3b82f6' : weekData.pnl > 0 ? '#22c55e' : weekData.pnl < 0 ? 'var(--loss-color)' : 'var(--border-color)'}`,
-                    background: weekData.isCurrentWeek ? 'rgba(59,130,246,0.07)' : 'var(--bg-secondary)',
-                  }}
-                  onMouseEnter={e => (e.currentTarget.style.background = weekData.isCurrentWeek ? 'rgba(59,130,246,0.13)' : 'var(--bg-tertiary)')}
-                  onMouseLeave={e => (e.currentTarget.style.background = weekData.isCurrentWeek ? 'rgba(59,130,246,0.07)' : 'var(--bg-secondary)')}
-                >
-                  <span className="text-xs font-semibold" style={{ color: weekData.isCurrentWeek ? '#3b82f6' : 'var(--text-secondary)', minWidth: 44 }}>
-                    {weekData.week}
-                  </span>
-                  <div className="flex items-center gap-1 flex-1 justify-center">
-                    {weekData.wins === 0 && weekData.losses === 0 ? (
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>—</span>
-                    ) : (
-                      <>
-                        {weekData.wins > 0 && (
-                          <span style={{ fontSize: 10, fontWeight: 700, padding: '1px 7px', borderRadius: 20, background: 'rgba(34,197,94,0.15)', color: '#22c55e' }}>
-                            {weekData.wins}W
-                          </span>
+            <div className="space-y-2 list-stagger">
+              {((selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model') ? getWeeklyBreakdownTrades() : getWeeklyBreakdown()).map((weekData, index) => {
+                const isSignaux = selectedChannel.id === 'calendrier' || selectedChannel.id === 'calendar';
+                const total = weekData.wins + weekData.losses;
+                const wr = total > 0 ? Math.round((weekData.wins / total) * 100) : 0;
+                const accentColor = weekData.isCurrentWeek ? '#3b82f6' : weekData.pnl > 0 ? '#22c55e' : weekData.pnl < 0 ? 'var(--loss-color)' : 'var(--border-color)';
+                const bgColor = weekData.isCurrentWeek ? 'rgba(59,130,246,0.07)' : 'var(--bg-tertiary)';
+                const bgHover = weekData.isCurrentWeek ? 'rgba(59,130,246,0.13)' : 'var(--bg-hover)';
+                const pnlStr = weekData.pnl === 0 ? '—' : isSignaux
+                  ? `${weekData.pnl > 0 ? '+' : ''}${weekData.pnl % 1 === 0 ? weekData.pnl : weekData.pnl.toFixed(1)}R`
+                  : `${weekData.pnl > 0 ? '+' : ''}$${weekData.pnl}`;
+                const pnlColor = weekData.pnl > 0 ? '#22c55e' : weekData.pnl < 0 ? 'var(--loss-color)' : 'var(--text-muted)';
+                return (
+                  <div
+                    key={index}
+                    onClick={() => { setSelectedWeek(weekData.weekNum); setShowWeekSignalsModal(true); }}
+                    className="admin-card rounded-xl px-3 pt-2.5 pb-2 cursor-pointer transition-all duration-150"
+                    style={{ borderLeft: `3px solid ${accentColor}`, background: bgColor }}
+                    onMouseEnter={e => (e.currentTarget.style.background = bgHover)}
+                    onMouseLeave={e => (e.currentTarget.style.background = bgColor)}
+                  >
+                    {/* Top row: week badge + record + PnL */}
+                    <div className="flex items-center justify-between gap-2">
+                      {/* Week badge */}
+                      <span className="text-xs font-bold shrink-0 w-6 text-center leading-5 rounded-md"
+                        style={{ color: weekData.isCurrentWeek ? '#3b82f6' : 'var(--text-secondary)' }}>
+                        S{weekData.weekNum}
+                      </span>
+
+                      {/* W/L record */}
+                      <div className="flex items-center gap-1 flex-1">
+                        {total === 0 ? (
+                          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Aucun trade</span>
+                        ) : (
+                          <>
+                            <span className="text-xs font-bold" style={{ color: '#22c55e' }}>{weekData.wins}W</span>
+                            <span className="text-xs" style={{ color: 'var(--text-muted)' }}>·</span>
+                            <span className="text-xs font-bold" style={{ color: 'var(--loss-color)' }}>{weekData.losses}L</span>
+                            {total > 0 && (
+                              <span className="text-xs ml-1" style={{ color: 'var(--text-muted)' }}>({wr}%)</span>
+                            )}
+                          </>
                         )}
-                        {weekData.losses > 0 && (
-                          <span style={{ fontSize: 10, fontWeight: 700, padding: '1px 7px', borderRadius: 20, background: 'rgba(211,115,115,0.15)', color: 'var(--loss-color)' }}>
-                            {weekData.losses}L
-                          </span>
-                        )}
-                      </>
+                      </div>
+
+                      {/* PnL */}
+                      <span className="text-sm font-bold shrink-0" style={{ color: pnlColor }}>{pnlStr}</span>
+                    </div>
+
+                    {/* Win-rate bar */}
+                    {total > 0 && (
+                      <div className="mt-2" style={{ height: 3, background: 'var(--border-color)', borderRadius: 999, overflow: 'hidden' }}>
+                        <div style={{
+                          height: '100%',
+                          width: `${wr}%`,
+                          background: wr >= 60 ? '#22c55e' : wr >= 40 ? '#f59e0b' : 'var(--loss-color)',
+                          borderRadius: 999,
+                          animation: 'progress-grow 0.9s cubic-bezier(0.16,1,0.3,1) both',
+                          animationDelay: `${0.1 + index * 0.05}s`,
+                        }} />
+                      </div>
                     )}
                   </div>
-                  <span style={{
-                    fontSize: 11, fontWeight: 700, minWidth: 52, textAlign: 'right',
-                    color: weekData.pnl > 0 ? '#22c55e' : weekData.pnl < 0 ? 'var(--loss-color)' : 'var(--text-muted)'
-                  }}>
-                    {weekData.pnl !== 0
-                      ? (selectedChannel.id === 'calendrier' || selectedChannel.id === 'calendar')
-                        ? `${weekData.pnl > 0 ? '+' : ''}${weekData.pnl % 1 === 0 ? weekData.pnl : weekData.pnl.toFixed(1)}R`
-                        : `${weekData.pnl > 0 ? '+' : ''}$${weekData.pnl}`
-                      : ''}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -6055,10 +6071,21 @@ const dailyPnLChartData = useMemo(
   );
   };
 
+  // Sidebar nav classes — dark/light adaptatives
+  const navActive = isDark
+    ? 'bg-gray-700 text-white'
+    : 'bg-green-50 text-green-700 font-semibold border-l-[3px] border-green-600 pl-2.5 rounded-l-none';
+  const navInactive = isDark
+    ? 'text-gray-400 hover:text-white hover:bg-gray-700'
+    : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100';
+  const sectionLabel = isDark
+    ? 'text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2'
+    : 'text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2 mt-1';
+
   return (
     <div className="h-screen w-full overflow-hidden flex" style={{ paddingTop: '0px', background: 'var(--bg-primary)', color: 'var(--text-primary)', minHeight: '100vh' }}>
       {/* Desktop Sidebar */}
-      <div className="hidden md:flex w-56 min-w-56 flex-shrink-0 flex-col" style={{ background: 'var(--bg-secondary)', borderRight: '1px solid var(--border-color)' }}>
+      <div className="hidden md:flex w-56 min-w-56 flex-shrink-0 flex-col" style={{ background: 'var(--bg-secondary)', borderRight: '1px solid var(--border-color)', boxShadow: isDark ? 'none' : '1px 0 0 #e2e8f0' }}>
         <div className="p-4 border-b" style={{ borderColor: 'var(--border-color)' }}>
           <div className="flex items-center gap-3">
             <label className="cursor-pointer">
@@ -6152,34 +6179,34 @@ const dailyPnLChartData = useMemo(
           <ThemeToggle />
           <div style={{ height: 1, background: 'var(--border-color)', margin: '4px 0 8px' }} />
           {/* Accueil Feed - Desktop */}
-          <button onClick={() => setShowFeed(v => !v)} className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 ${showFeed ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'}`}>
+          <button onClick={() => setShowFeed(v => !v)} className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 ${showFeed ? navActive : navInactive}`}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill={showFeed ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
             Accueil
           </button>
           <div>
-            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">ÉDUCATION</h3>
-            <div className="space-y-1">
-              <button onClick={() => handleChannelChange('fondamentaux', 'fondamentaux')} className={`w-full text-left px-3 py-2 rounded text-sm ${selectedChannel.id === 'fondamentaux' ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'} relative`}>📚 Fondamentaux</button>
+            <h3 className={sectionLabel}>ÉDUCATION</h3>
+            <div className="space-y-1 list-stagger">
+              <button onClick={() => handleChannelChange('fondamentaux', 'fondamentaux')} className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 ${selectedChannel.id === 'fondamentaux' ? navActive : navInactive} relative`}><BookOpen size={15} />Fondamentaux</button>
             </div>
           </div>
 
           <div>
-            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">SIGNAUX</h3>
-            <div className="space-y-1">
-              <button onClick={() => handleChannelChange('general-chat-2', 'general-chat-2')} className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 ${selectedChannel.id === 'general-chat-2' ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'} relative`}><span className="inline-flex items-center justify-center w-5 h-5 shrink-0 text-center text-sm">📊</span>Indices</button>
-              <button onClick={() => handleChannelChange('general-chat-3', 'general-chat-3')} className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 ${selectedChannel.id === 'general-chat-3' ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'} relative`}><span className="inline-flex items-center justify-center w-5 h-5 shrink-0 text-center text-sm">₿</span>Crypto</button>
-              <button onClick={() => handleChannelChange('general-chat-4', 'general-chat-4')} className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 ${selectedChannel.id === 'general-chat-4' ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'} relative`}><span className="inline-flex items-center justify-center w-5 h-5 shrink-0 text-center text-sm">💵</span>Forex</button>
+            <h3 className={sectionLabel}>SIGNAUX</h3>
+            <div className="space-y-1 list-stagger">
+              <button onClick={() => handleChannelChange('general-chat-2', 'general-chat-2')} className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 ${selectedChannel.id === 'general-chat-2' ? navActive : navInactive} relative`}><TrendingUp size={15} />Indices</button>
+              <button onClick={() => handleChannelChange('general-chat-3', 'general-chat-3')} className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 ${selectedChannel.id === 'general-chat-3' ? navActive : navInactive} relative`}><Bitcoin size={15} />Crypto</button>
+              <button onClick={() => handleChannelChange('general-chat-4', 'general-chat-4')} className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 ${selectedChannel.id === 'general-chat-4' ? navActive : navInactive} relative`}><DollarSign size={15} />Forex</button>
             </div>
           </div>
 
           <div>
-            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">TRADING HUB</h3>
+            <h3 className={sectionLabel}>TRADING HUB</h3>
             <div className="space-y-1">
               <button onClick={() => {
                 setSelectedChannel({id: 'tpln-model', name: 'tpln-model'});
                 setView('calendar');
                 scrollToTop();
-              }} className={`w-full text-left px-3 py-2 rounded text-sm ${selectedChannel.id === 'tpln-model' ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'}`}>📋 TPLN model</button>
+              }} className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 ${selectedChannel.id === 'tpln-model' ? navActive : navInactive}`}><LayoutDashboard size={15} />TPLN model</button>
               <button onClick={() => {
                 // Réinitialiser selectedDate si on quitte le Trading Journal
                 if (selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model') {
@@ -6189,8 +6216,8 @@ const dailyPnLChartData = useMemo(
                 setSelectedChannel({id: 'calendar', name: 'calendar'});
                 setView('calendar');
                 scrollToTop();
-              }} className={`w-full text-left px-3 py-2 rounded text-sm ${view === 'calendar' && selectedChannel.id === 'calendar' ? 'bg-gray-700 text-white' : selectedChannel.id === 'tpln-model' ? 'text-gray-300 hover:text-white hover:bg-gray-700' : 'text-gray-400 hover:text-white hover:bg-gray-700'}`}>📅 Journal Signaux</button>
-              <button onClick={() => handleChannelChange('trading-journal', 'trading-journal')} className={`w-full text-left px-3 py-2 rounded text-sm ${selectedChannel.id === 'trading-journal' ? 'bg-gray-700 text-white' : selectedChannel.id === 'tpln-model' ? 'text-gray-300 hover:text-white hover:bg-gray-700' : 'text-gray-400 hover:text-white hover:bg-gray-700'}`}>📊 Journal Perso</button>
+              }} className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 ${view === 'calendar' && selectedChannel.id === 'calendar' ? navActive : navInactive}`}><Calendar size={15} />Journal Signaux</button>
+              <button onClick={() => handleChannelChange('trading-journal', 'trading-journal')} className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 ${selectedChannel.id === 'trading-journal' ? navActive : navInactive}`}><BarChart2 size={15} />Journal Perso</button>
               <button onClick={() => {
                 // Sauvegarder la position du scroll de la sidebar
                 const scrollPos = sidebarRef.current?.scrollTop || 0;
@@ -6201,53 +6228,58 @@ const dailyPnLChartData = useMemo(
                     sidebarRef.current.scrollTop = scrollPos;
                   }
                 }, 0);
-              }} className={`w-full text-left px-3 py-2 rounded text-sm ${selectedChannel.id === 'check-trade' ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'}`}>✅ Check Trade</button>
-              <button onClick={() => handleChannelChange('livestream-premium', 'livestream-premium')} className={`w-full text-left px-3 py-2 rounded text-sm ${selectedChannel.id === 'livestream-premium' ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'}`}>
-                <div className="flex items-start gap-2">
-                  <span>⭐</span>
-                  <div className="flex flex-col">
-                    <span>Livestream</span>
-                    <span>Premium</span>
-                  </div>
-                </div>
+              }} className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 ${selectedChannel.id === 'check-trade' ? navActive : navInactive}`}><CheckSquare size={15} />Check Trade</button>
+              <button onClick={() => handleChannelChange('livestream-premium', 'livestream-premium')} className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 ${selectedChannel.id === 'livestream-premium' ? navActive : navInactive}`}>
+                <Star size={15} />
+                <span>Livestream Premium</span>
               </button>
               <button onClick={() => {
-                // Utiliser la fonction globale pour naviguer vers livestream
                 if ((window as any).setCurrentPage) {
                   (window as any).setCurrentPage('livestream');
                 }
-              }} className="w-full text-left px-3 py-2 rounded text-sm text-gray-400 hover:text-white hover:bg-gray-700">📺 Livestream</button>
+              }} className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 ${navInactive}`}><Video size={15} />Livestream</button>
             </div>
           </div>
 
-          <div className="bg-gray-700 rounded-lg p-3">
-            <h4 className="text-sm font-medium mb-2">Statistiques</h4>
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-400">Win Rate:</span>
-                <span className="text-white">{calculateWinRate()}%</span>
+          <div style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-color)', borderRadius: 8, padding: '10px 12px' }}>
+            <h4 className="text-xs font-semibold uppercase tracking-widest mb-3" style={{ color: 'var(--text-muted)' }}>Statistiques</h4>
+            <div className="space-y-2.5">
+              <div>
+                <div className="flex justify-between text-sm">
+                  <span style={{ color: 'var(--text-secondary)' }}>Win Rate</span>
+                  <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>
+                    <AnimatedNumber value={calculateWinRate()} suffix="%" />
+                  </span>
+                </div>
+                <div className="wr-track">
+                  <div className="wr-fill" style={{ '--wr': `${calculateWinRate()}%` } as React.CSSProperties} />
+                </div>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-gray-400">P&L Total:</span>
-                <span className={calculateTotalPnL() >= 0 ? 'text-green-100' : 'text-red-100'}>
-                  {calculateTotalPnL() >= 0 ? '+' : ''}{calculateTotalPnL()}R
+                <span style={{ color: 'var(--text-secondary)' }}>P&L Total</span>
+                <span className={calculateTotalPnL() >= 0 ? 'text-green-500' : 'text-red-400'} style={{ fontWeight: 700 }}>
+                  <AnimatedNumber value={Math.abs(calculateTotalPnL())} prefix={calculateTotalPnL() >= 0 ? '+' : '-'} suffix="R" />
                 </span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-gray-400">Signaux actifs:</span>
-                <span className="text-white">{allSignalsForStats.filter(s => s.status === 'ACTIVE').length}</span>
+                <span style={{ color: 'var(--text-secondary)' }}>Actifs</span>
+                <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>
+                  <AnimatedNumber value={allSignalsForStats.filter(s => s.status === 'ACTIVE').length} />
+                </span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-gray-400">Total Trades:</span>
-                <span className="text-white">{allSignalsForStats.length}</span>
+                <span style={{ color: 'var(--text-secondary)' }}>Total</span>
+                <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>
+                  <AnimatedNumber value={allSignalsForStats.length} />
+                </span>
               </div>
             </div>
           </div>
 
           <div>
-            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">NOTIFICATIONS</h3>
+            <h3 className={sectionLabel}>NOTIFICATIONS</h3>
             <div className="space-y-1">
-              <button 
+              <button
                 onClick={async () => {
                   try {
                     const sendLivestreamNotification = httpsCallable(functions, 'sendLivestreamNotification');
@@ -6289,23 +6321,23 @@ const dailyPnLChartData = useMemo(
                     alert(errorMessage);
                   }
                 }}
-                className="w-full text-left px-3 py-2 rounded text-sm text-gray-400 hover:text-white hover:bg-gray-700 transition-colors"
+                className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 transition-colors ${navInactive}`}
               >
-                🔴 Livestream
+                <Bell size={15} />Livestream
               </button>
 
               <button
                 onClick={() => setShowObsModal(true)}
-                className="w-full text-left px-3 py-2 rounded text-sm text-gray-400 hover:text-white hover:bg-gray-700 transition-colors"
+                className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 transition-colors ${navInactive}`}
               >
-                🎙️ OBS Setup
+                <Mic size={15} />OBS Setup
               </button>
 
               <button
                 onClick={() => setShowLivestreamModal(true)}
-                className="w-full text-left px-3 py-2 rounded text-sm text-gray-400 hover:text-white hover:bg-gray-700 transition-colors"
+                className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 transition-colors ${navInactive}`}
               >
-                📝 Notif Custom
+                <Send size={15} />Notif Custom
               </button>
             </div>
           </div>
@@ -6387,7 +6419,7 @@ const dailyPnLChartData = useMemo(
                     </span>
                   )}
                 </button>
-                <button onClick={handleLogout} className="text-gray-400 hover:text-white">
+                <button onClick={handleLogout} style={{ color: 'var(--text-secondary)' }}>
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
                   </svg>
@@ -6396,16 +6428,17 @@ const dailyPnLChartData = useMemo(
             </div>
           ) : (
             <div className="flex items-center justify-between">
-              <button 
+              <button
                 onClick={() => setMobileView('channels')}
-                className="flex items-center gap-2 text-gray-400 hover:text-white"
+                className="flex items-center gap-2"
+                style={{ color: 'var(--text-secondary)' }}
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                 </svg>
-                <span className="text-sm font-medium">
-                  {view === 'calendar' && selectedChannel.id !== 'tpln-model' ? '📅 Journal Signaux' : 
-                   selectedChannel.id === 'tpln-model' ? '📋 TPLN model' :
+                <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                  {view === 'calendar' && selectedChannel.id !== 'tpln-model' ? 'Journal Signaux' :
+                   selectedChannel.id === 'tpln-model' ? 'TPLN model' :
                    channels.find(c => c.id === selectedChannel.id)?.fullName || selectedChannel.name}
                 </span>
               </button>
@@ -6416,7 +6449,7 @@ const dailyPnLChartData = useMemo(
 
         {/* Mobile Feed View */}
         {showFeed && (
-          <div className="md:hidden fixed inset-0 bg-gray-900 z-20 overflow-y-auto" style={{ paddingTop: 'calc(60px + env(safe-area-inset-top, 0px))', paddingBottom: 'calc(78px + env(safe-area-inset-bottom, 0px))' }}>
+          <div className="md:hidden fixed inset-0 z-20 overflow-y-auto" style={{ paddingTop: 'calc(60px + env(safe-area-inset-top, 0px))', paddingBottom: 'calc(78px + env(safe-area-inset-bottom, 0px))', backgroundColor: 'var(--bg-primary)' }}>
             <HomeFeed isAdmin={true} userId="admin" username="Admin" sessionToken={sessionToken} shareChannels={FEED_SHARE_CHANNELS} onShareToChannel={handleFeedShareToChannel} onPostCreated={handleFeedPostCreated} />
           </div>
         )}
@@ -6425,41 +6458,41 @@ const dailyPnLChartData = useMemo(
         <div className="md:hidden relative flex-1 overflow-hidden bg-gray-900" style={{ paddingTop: 'calc(60px + env(safe-area-inset-top, 0px))', backgroundColor: 'var(--bg-primary)' }}>
           {/* Channels List - Slides from left */}
           <div
-            className={`absolute inset-0 bg-gray-800 transform transition-transform duration-300 ease-in-out z-10 ${
+            className={`absolute inset-0 transform transition-transform duration-300 ease-in-out z-10 ${
               mobileView === 'channels' && !showFeed ? 'translate-x-0' : '-translate-x-full'
             }`}
             style={{ backgroundColor: 'var(--bg-secondary)', minHeight: '100vh' }}
           >
                         <div className="p-4 space-y-6 h-full overflow-y-auto" style={{ paddingTop: '80px', paddingBottom: '80px', touchAction: 'pan-y' }}>
-              <div className="bg-gray-700 rounded-lg p-4">
-                <h4 className="text-base font-medium mb-3 flex items-center justify-center gap-2 text-white">
-                  <span>📊</span>
+              <div className="admin-card rounded-xl p-4" style={{ background: 'var(--bg-secondary)', boxShadow: 'var(--card-shadow)' }}>
+                <h4 className="text-sm font-semibold mb-3 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                  <BarChart2 size={15} style={{ color: '#22c55e' }} />
                   <span>Statistiques signaux</span>
                 </h4>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="flex justify-between text-sm">
-                    <span className="text-white">Win Rate:</span>
-                    <span className="text-white">{calculateWinRate()}%</span>
+                    <span style={{ color: 'var(--text-secondary)' }}>Win Rate:</span>
+                    <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{calculateWinRate()}%</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-white">Signaux actifs:</span>
-                    <span className="text-white">{allSignalsForStats.filter(s => s.status === 'ACTIVE').length}</span>
+                    <span style={{ color: 'var(--text-secondary)' }}>Actifs:</span>
+                    <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{allSignalsForStats.filter(s => s.status === 'ACTIVE').length}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-white">P&L Total:</span>
-                    <span className={calculateTotalPnL() >= 0 ? 'text-green-100' : 'text-red-100'}>
+                    <span style={{ color: 'var(--text-secondary)' }}>P&L:</span>
+                    <span className="font-semibold" style={{ color: calculateTotalPnL() >= 0 ? '#22c55e' : '#ef4444' }}>
                       {calculateTotalPnL() >= 0 ? '+' : ''}{calculateTotalPnL()}R
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-white">Total Trades:</span>
-                    <span className="text-white">{allSignalsForStats.length}</span>
+                    <span style={{ color: 'var(--text-secondary)' }}>Trades:</span>
+                    <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{allSignalsForStats.length}</span>
                   </div>
                 </div>
               </div>
 
               <div>
-                <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">ÉDUCATION</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: 'var(--text-muted)' }}>ÉDUCATION</h3>
                 <div className="space-y-2">
                   {channels.filter(c => ['fondamentaux'].includes(c.id)).map(channel => (
                     <button
@@ -6468,13 +6501,16 @@ const dailyPnLChartData = useMemo(
                         handleChannelChange(channel.id, channel.name);
                         setMobileView('content');
                       }}
-                      className="w-full text-left px-4 py-3 rounded-lg bg-gray-700 hover:bg-gray-600 transition-colors"
+                      className="admin-card w-full text-left px-4 py-3 rounded-xl transition-colors"
+                      style={{ background: 'var(--bg-secondary)', boxShadow: 'var(--card-shadow)' }}
                     >
                       <div className="flex items-center gap-3">
-                        <span className="text-lg">{channel.emoji}</span>
+                        <span className="flex items-center justify-center w-8 h-8 rounded-lg shrink-0" style={{ background: 'rgba(34,197,94,0.1)' }}>
+                          <BookOpen size={16} style={{ color: '#22c55e' }} />
+                        </span>
                         <div>
-                          <p className="font-medium text-white">{channel.fullName}</p>
-                          <p className="text-sm text-gray-400">Contenu éducatif</p>
+                          <p className="font-medium text-sm" style={{ color: 'var(--text-primary)' }}>{channel.fullName}</p>
+                          <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>Contenu éducatif</p>
                         </div>
                       </div>
                     </button>
@@ -6483,31 +6519,38 @@ const dailyPnLChartData = useMemo(
               </div>
 
               <div>
-                <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">SIGNAUX</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: 'var(--text-muted)' }}>SIGNAUX</h3>
                 <div className="space-y-2">
-                  {channels.filter(c => ['general-chat-2', 'general-chat-3', 'general-chat-4'].includes(c.id)).map(channel => (
+                  {channels.filter(c => ['general-chat-2', 'general-chat-3', 'general-chat-4'].includes(c.id)).map(channel => {
+                    const signalIcon = channel.id === 'general-chat-3' ? <Bitcoin size={16} style={{ color: '#f59e0b' }} /> : channel.id === 'general-chat-4' ? <DollarSign size={16} style={{ color: '#3b82f6' }} /> : <TrendingUp size={16} style={{ color: '#6366f1' }} />;
+                    const iconBg = channel.id === 'general-chat-3' ? 'rgba(245,158,11,0.12)' : channel.id === 'general-chat-4' ? 'rgba(59,130,246,0.12)' : 'rgba(99,102,241,0.12)';
+                    return (
                     <button
                       key={channel.id}
                       onClick={() => {
                         handleChannelChange(channel.id, channel.name);
                         setMobileView('content');
                       }}
-                      className="w-full text-left px-4 py-3 rounded-lg bg-gray-700 hover:bg-gray-600 transition-colors"
+                      className="admin-card w-full text-left px-4 py-3 rounded-xl transition-colors"
+                      style={{ background: 'var(--bg-secondary)', boxShadow: 'var(--card-shadow)' }}
                     >
                       <div className="flex items-center gap-3">
-                        <span className="inline-flex items-center justify-center w-6 h-6 shrink-0 text-center text-lg">{channel.emoji}</span>
+                        <span className="flex items-center justify-center w-8 h-8 rounded-lg shrink-0" style={{ background: iconBg }}>
+                          {signalIcon}
+                        </span>
                         <div>
-                          <p className="font-medium text-white">{channel.fullName}</p>
-                          <p className="text-sm text-gray-400">Signaux de trading</p>
+                          <p className="font-medium text-sm" style={{ color: 'var(--text-primary)' }}>{channel.fullName}</p>
+                          <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>Signaux de trading</p>
                         </div>
                       </div>
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 
               <div>
-                <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">TRADING HUB</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: 'var(--text-muted)' }}>TRADING HUB</h3>
                 <div className="space-y-2">
                   <button
                     onClick={() => {
@@ -6516,19 +6559,21 @@ const dailyPnLChartData = useMemo(
                       setMobileView('content');
                       scrollToTop();
                     }}
-                    className={`w-full text-left px-4 py-3 rounded-lg transition-colors ${selectedChannel.id === 'tpln-model' ? 'bg-gray-600' : 'bg-gray-700 hover:bg-gray-600'}`}
+                    className="admin-card w-full text-left px-4 py-3 rounded-xl transition-colors"
+                    style={{ background: selectedChannel.id === 'tpln-model' ? 'var(--bg-selected)' : 'var(--bg-secondary)', boxShadow: 'var(--card-shadow)' }}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="text-lg">📋</span>
+                      <span className="flex items-center justify-center w-8 h-8 rounded-lg shrink-0" style={{ background: 'rgba(99,102,241,0.12)' }}>
+                        <LayoutDashboard size={16} style={{ color: '#6366f1' }} />
+                      </span>
                       <div>
-                        <p className="font-medium text-white">TPLN model</p>
-                        <p className="text-sm text-gray-400">Calendrier et stats du modèle</p>
+                        <p className="font-medium text-sm" style={{ color: 'var(--text-primary)' }}>TPLN model</p>
+                        <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>Calendrier et stats du modèle</p>
                       </div>
                     </div>
                   </button>
                   <button
                     onClick={() => {
-                      // Réinitialiser selectedDate si on quitte le Trading Journal
                       if (selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model') {
                         setSelectedDate(null);
                       }
@@ -6537,45 +6582,54 @@ const dailyPnLChartData = useMemo(
                       setMobileView('content');
                       scrollToTop();
                     }}
-                    className="w-full text-left px-4 py-3 rounded-lg bg-gray-700 hover:bg-gray-600 transition-colors"
+                    className="admin-card w-full text-left px-4 py-3 rounded-xl transition-colors"
+                    style={{ background: 'var(--bg-secondary)', boxShadow: 'var(--card-shadow)' }}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="text-lg">📅</span>
+                      <span className="flex items-center justify-center w-8 h-8 rounded-lg shrink-0" style={{ background: 'rgba(14,165,233,0.12)' }}>
+                        <Calendar size={16} style={{ color: '#0ea5e9' }} />
+                      </span>
                       <div>
-                        <p className="font-medium text-white">Journal Signaux</p>
-                        <p className="text-sm text-gray-400">Suivi des performances</p>
+                        <p className="font-medium text-sm" style={{ color: 'var(--text-primary)' }}>Journal Signaux</p>
+                        <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>Suivi des performances</p>
                       </div>
                     </div>
                   </button>
-                  
+
                   <button
                     onClick={() => {
                       handleChannelChange('trading-journal', 'trading-journal');
                       setMobileView('content');
                     }}
-                    className="w-full text-left px-4 py-3 rounded-lg bg-gray-700 hover:bg-gray-600 transition-colors"
+                    className="admin-card w-full text-left px-4 py-3 rounded-xl transition-colors"
+                    style={{ background: 'var(--bg-secondary)', boxShadow: 'var(--card-shadow)' }}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="text-lg">📊</span>
+                      <span className="flex items-center justify-center w-8 h-8 rounded-lg shrink-0" style={{ background: 'rgba(34,197,94,0.12)' }}>
+                        <BarChart2 size={16} style={{ color: '#22c55e' }} />
+                      </span>
                       <div>
-                        <p className="font-medium text-white">Journal Perso</p>
-                        <p className="text-sm text-gray-400">Journal de trading</p>
+                        <p className="font-medium text-sm" style={{ color: 'var(--text-primary)' }}>Journal Perso</p>
+                        <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>Journal de trading</p>
                       </div>
                     </div>
                   </button>
-                  
+
                   <button
                     onClick={() => {
                       handleChannelChange('check-trade', 'check-trade');
                       setMobileView('content');
                     }}
-                    className={`w-full text-left px-4 py-3 rounded-lg transition-colors ${selectedChannel.id === 'check-trade' ? 'bg-gray-600' : 'bg-gray-700 hover:bg-gray-600'}`}
+                    className="admin-card w-full text-left px-4 py-3 rounded-xl transition-colors"
+                    style={{ background: selectedChannel.id === 'check-trade' ? 'var(--bg-selected)' : 'var(--bg-secondary)', boxShadow: 'var(--card-shadow)' }}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="text-lg">✅</span>
+                      <span className="flex items-center justify-center w-8 h-8 rounded-lg shrink-0" style={{ background: 'rgba(16,185,129,0.12)' }}>
+                        <CheckSquare size={16} style={{ color: '#10b981' }} />
+                      </span>
                       <div>
-                        <p className="font-medium text-white">Check Trade</p>
-                        <p className="text-sm text-gray-400">Checklist de trade</p>
+                        <p className="font-medium text-sm" style={{ color: 'var(--text-primary)' }}>Check Trade</p>
+                        <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>Checklist de trade</p>
                       </div>
                     </div>
                   </button>
@@ -6585,91 +6639,84 @@ const dailyPnLChartData = useMemo(
                       handleChannelChange('livestream-premium', 'livestream-premium');
                       setMobileView('content');
                     }}
-                    className="w-full text-left px-4 py-3 rounded-lg bg-gray-700 hover:bg-gray-600 transition-colors"
+                    className="admin-card w-full text-left px-4 py-3 rounded-xl transition-colors"
+                    style={{ background: 'var(--bg-secondary)', boxShadow: 'var(--card-shadow)' }}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="text-lg">⭐</span>
+                      <span className="flex items-center justify-center w-8 h-8 rounded-lg shrink-0" style={{ background: 'rgba(245,158,11,0.12)' }}>
+                        <Star size={16} style={{ color: '#f59e0b' }} />
+                      </span>
                       <div>
-                        <p className="font-medium text-white">Livestream Premium</p>
-                        <p className="text-sm text-gray-400">Stream premium</p>
+                        <p className="font-medium text-sm" style={{ color: 'var(--text-primary)' }}>Livestream Premium</p>
+                        <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>Stream premium</p>
                       </div>
                     </div>
                   </button>
 
-                    <button
-                      onClick={() => {
+                  <button
+                    onClick={() => {
                       handleChannelChange('livestream', 'livestream');
-                        setMobileView('content');
-                      }}
-                      className="w-full text-left px-4 py-3 rounded-lg bg-gray-700 hover:bg-gray-600 transition-colors"
-                    >
-                      <div className="flex items-center gap-3">
-                      <span className="text-lg">📺</span>
-                        <div>
-                        <p className="font-medium text-white">Livestream</p>
-                        <p className="text-sm text-gray-400">Streaming en direct</p>
-                        </div>
+                      setMobileView('content');
+                    }}
+                    className="admin-card w-full text-left px-4 py-3 rounded-xl transition-colors"
+                    style={{ background: 'var(--bg-secondary)', boxShadow: 'var(--card-shadow)' }}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="flex items-center justify-center w-8 h-8 rounded-lg shrink-0" style={{ background: 'rgba(239,68,68,0.12)' }}>
+                        <Video size={16} style={{ color: '#ef4444' }} />
+                      </span>
+                      <div>
+                        <p className="font-medium text-sm" style={{ color: 'var(--text-primary)' }}>Livestream</p>
+                        <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>Streaming en direct</p>
                       </div>
-                    </button>
+                    </div>
+                  </button>
                 </div>
               </div>
 
               {/* Section NOTIFICATIONS */}
-              <div className="mt-6">
-                <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">NOTIFICATIONS</h3>
+              <div className="mt-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>NOTIFICATIONS</h3>
                 <div className="space-y-1">
-                  <button 
+                  <button
                     onClick={async () => {
                       try {
                         const sendLivestreamNotification = httpsCallable(functions, 'sendLivestreamNotification');
-                        
-                        // Récupérer tous les tokens FCM
                         const tokens = [];
                         const fcmTokensRef = ref(database, 'fcm_tokens');
                         const snapshot = await get(fcmTokensRef);
                         if (snapshot.exists()) {
                           const tokensData = snapshot.val();
                           Object.values(tokensData).forEach((tokenData: any) => {
-                            if (tokenData.token) {
-                              tokens.push(tokenData.token);
-                            }
+                            if (tokenData.token) tokens.push(tokenData.token);
                           });
                         }
-                        
                         if (tokens.length > 0) {
-                          console.log('📱 Envoi notification livestream à', tokens.length, 'utilisateurs...');
                           const result = await sendLivestreamNotification({ tokens });
-                          console.log('✅ Notification livestream envoyée:', result.data);
-                          alert(`✅ Notification envoyée à ${(result.data as any).successCount} utilisateurs!`);
+                          alert(`Notification envoyée à ${(result.data as any).successCount} utilisateurs!`);
                         } else {
-                          alert('⚠️ Aucun utilisateur avec notifications activées');
+                          alert('Aucun utilisateur avec notifications activées');
                         }
                       } catch (error) {
-                        console.error('❌ Erreur envoi notification livestream:', error);
-                        
-                        // Afficher tous les détails de l'erreur
-                        let errorMessage = '❌ ERREUR DÉTAILLÉE:\n\n';
-                        errorMessage += 'Message: ' + error.message + '\n';
-                        errorMessage += 'Code: ' + (error.code || 'N/A') + '\n';
-                        errorMessage += 'Name: ' + (error.name || 'N/A') + '\n';
-                        
-                        if (error.details) {
-                          errorMessage += '\nDetails: ' + JSON.stringify(error.details, null, 2);
-                        }
-                        
+                        let errorMessage = 'ERREUR:\nMessage: ' + error.message + '\nCode: ' + (error.code || 'N/A');
+                        if (error.details) errorMessage += '\nDetails: ' + JSON.stringify(error.details, null, 2);
                         alert(errorMessage);
                       }
                     }}
-                    className="w-full text-left px-3 py-2 rounded text-sm text-gray-400 hover:text-white hover:bg-gray-700 transition-colors"
+                    className="w-full text-left px-3 py-2 rounded-lg text-sm flex items-center gap-2 transition-colors"
+                    style={{ color: 'var(--text-secondary)' }}
                   >
-                    🔴 Livestream
+                    <Bell size={13} style={{ color: '#ef4444', flexShrink: 0 }} />
+                    Livestream
                   </button>
-                  
-                  <button 
+
+                  <button
                     onClick={() => setShowLivestreamModal(true)}
-                    className="w-full text-left px-3 py-2 rounded text-sm text-gray-400 hover:text-white hover:bg-gray-700 transition-colors"
+                    className="w-full text-left px-3 py-2 rounded-lg text-sm flex items-center gap-2 transition-colors"
+                    style={{ color: 'var(--text-secondary)' }}
                   >
-                    📝 Notif Custom
+                    <Mic size={13} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+                    Notif Custom
                   </button>
                 </div>
               </div>
@@ -6884,13 +6931,14 @@ const dailyPnLChartData = useMemo(
                               <span className="text-xs text-gray-400">{signal.timestamp}</span>
                             </div>
 
-                            <div className="bg-gray-800 rounded-lg p-4 border border-gray-700 max-w-2xl md:max-w-2xl max-w-full">
+                            <div className={`bg-gray-800 rounded-lg p-4 border border-gray-700 max-w-2xl md:max-w-2xl max-w-full admin-card ${signal.type === 'SELL' ? 'signal-sell-accent' : 'signal-buy-accent'}`}>
                               <div className="space-y-3">
                                 {/* Header avec titre et indicateur */}
-                                <div className="flex items-center gap-2">
-                                  <div className={`w-3 h-3 rounded-full ${signal.status === 'ACTIVE' ? 'bg-green-200/60' : 'bg-gray-500'}`}></div>
-                                  <h3 className="font-bold text-white text-lg">
-                                    Signal {signal.type} {signal.symbol} {signal.referenceNumber || ''} – {signal.timeframe}
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  {signalStatusBadge(signal.status)}
+                                  {signalTypeBadge(signal.type)}
+                                  <h3 className="font-bold text-white text-base">
+                                    {signal.symbol} {signal.referenceNumber || ''} – {signal.timeframe}
                                   </h3>
                                 </div>
                                 
@@ -6960,65 +7008,34 @@ const dailyPnLChartData = useMemo(
                             )}
 
                             {/* Boutons WIN/LOSS/BE pour clôturer les signaux */}
-                            <div className="flex items-center gap-2 flex-wrap mt-3">
-                              <button 
+                            <div className="flex items-center gap-2 flex-wrap mt-3 pt-3" style={{ borderTop: '1px solid var(--border-color)' }}>
+                              <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Résultat</span>
+                              <button
                                 onClick={() => handleSignalStatus(signal.id, signal.status === 'WIN' ? 'ACTIVE' : 'WIN')}
-                                className={`px-4 py-2 rounded-lg text-sm font-bold transition-all duration-200 flex items-center gap-1 ${
-                                  signal.status === 'WIN' 
-                                    ? 'bg-green-200/60 text-white shadow-lg shadow-green-200/20' 
-                                    : 'bg-gray-600 hover:bg-green-200/60 text-gray-300 hover:text-white'
-                                }`}
-                              >
-                                ✅ WIN
-                              </button>
-                              <button 
+                                className={`signal-badge transition-all admin-btn-press cursor-pointer ${signal.status === 'WIN' ? 'signal-badge-win scale-105 shadow-sm' : 'signal-badge-win opacity-50 hover:opacity-100'}`}
+                              >WIN</button>
+                              <button
                                 onClick={() => handleSignalStatus(signal.id, signal.status === 'LOSS' ? 'ACTIVE' : 'LOSS')}
-                                className={`px-4 py-2 rounded-lg text-sm font-bold transition-all duration-200 flex items-center gap-1 ${
-                                  signal.status === 'LOSS' 
-                                    ? 'bg-red-300/50 text-white shadow-lg shadow-red-500/20' 
-                                    : 'bg-gray-600 hover:bg-red-300/50 text-gray-300 hover:text-white'
-                                }`}
-                              >
-                                ❌ LOSS
-                              </button>
-                              <button 
+                                className={`signal-badge transition-all admin-btn-press cursor-pointer ${signal.status === 'LOSS' ? 'signal-badge-loss scale-105 shadow-sm' : 'signal-badge-loss opacity-50 hover:opacity-100'}`}
+                              >LOSS</button>
+                              <button
                                 onClick={() => handleSignalStatus(signal.id, signal.status === 'BE' ? 'ACTIVE' : 'BE')}
-                                className={`px-4 py-2 rounded-lg text-sm font-bold transition-all duration-200 flex items-center gap-1 ${
-                                  signal.status === 'BE' 
-                                    ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/20' 
-                                    : 'bg-gray-600 hover:bg-blue-500 text-gray-300 hover:text-white'
-                                }`}
-                              >
-                                ⚖️ BE
-                              </button>
+                                className={`signal-badge transition-all admin-btn-press cursor-pointer ${signal.status === 'BE' ? 'signal-badge-be scale-105 shadow-sm' : 'signal-badge-be opacity-50 hover:opacity-100'}`}
+                              >BE</button>
                             </div>
 
                             {/* Réactions emoji */}
-                            <div className="flex items-center gap-2 mt-3">
-                              <button 
-                                onClick={() => handleReaction(signal.id, '🔥')}
-                                className="px-3 py-1.5 rounded-full text-sm transition-all duration-200 bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white"
-                              >
-                                🔥 {signal.reactions?.filter(r => r === '🔥').length || 0}
-                              </button>
-                              <button 
-                                onClick={() => handleReaction(signal.id, '💎')}
-                                className="px-3 py-1.5 rounded-full text-sm transition-all duration-200 bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white"
-                              >
-                                💎 {signal.reactions?.filter(r => r === '💎').length || 0}
-                              </button>
-                              <button 
-                                onClick={() => handleReaction(signal.id, '🚀')}
-                                className="px-3 py-1.5 rounded-full text-sm transition-all duration-200 bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white"
-                              >
-                                🚀 {signal.reactions?.filter(r => r === '🚀').length || 0}
-                              </button>
-                              <button 
-                                onClick={() => handleReaction(signal.id, '👏')}
-                                className="px-3 py-1.5 rounded-full text-sm transition-all duration-200 bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white"
-                              >
-                                👏 {signal.reactions?.filter(r => r === '👏').length || 0}
-                              </button>
+                            <div className="flex items-center gap-1.5 mt-3">
+                              {(['🔥','💎','🚀','👏'] as const).map(emoji => (
+                                <button
+                                  key={emoji}
+                                  onClick={() => handleReaction(signal.id, emoji)}
+                                  className="px-2.5 py-1 rounded-full text-xs transition-all admin-btn-press"
+                                  style={{ background: 'var(--bg-hover)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }}
+                                >
+                                  {emoji} {signal.reactions?.filter(r => r === emoji).length || 0}
+                                </button>
+                              ))}
                             </div>
 
 
@@ -7551,7 +7568,7 @@ const dailyPnLChartData = useMemo(
         </div>
 
         {/* Desktop Content Area */}
-        <div className={`hidden md:flex flex-col flex-1 ${selectedChannel.id === 'support-admin' ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden'}`}>
+        <div key={selectedChannel.id + view} className={`hidden md:flex flex-col flex-1 admin-section-enter ${selectedChannel.id === 'support-admin' ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden'}`}>
           {showFeed ? (
             <HomeFeed isAdmin={true} userId="admin" username="Admin" sessionToken={sessionToken} shareChannels={FEED_SHARE_CHANNELS} onShareToChannel={handleFeedShareToChannel} onPostCreated={handleFeedPostCreated} />
           ) : (view === 'calendar' || selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model' || selectedChannel.id === 'user-management' || selectedChannel.id === 'check-trade' || selectedChannel.id === 'support-admin') ? (
@@ -7577,13 +7594,14 @@ const dailyPnLChartData = useMemo(
                             <span className="text-xs text-gray-400">{signal.timestamp}</span>
                           </div>
 
-                          <div className="bg-gray-800 rounded-lg p-4 border border-gray-700 max-w-full md:max-w-2xl">
+                          <div className={`bg-gray-800 rounded-lg p-4 border border-gray-700 max-w-full md:max-w-2xl admin-card ${signal.type === 'SELL' ? 'signal-sell-accent' : 'signal-buy-accent'}`}>
                             <div className="space-y-3">
                               {/* Header avec titre et indicateur */}
-                              <div className="flex items-center gap-2">
-                                <div className={`w-3 h-3 rounded-full ${signal.status === 'ACTIVE' ? 'bg-green-200/60' : 'bg-gray-500'}`}></div>
-                                <h3 className="font-bold text-white text-lg">
-                                  Signal {signal.type} {signal.symbol} {signal.referenceNumber || ''} – {signal.timeframe}
+                              <div className="flex items-center gap-2 flex-wrap">
+                                {signalStatusBadge(signal.status)}
+                                {signalTypeBadge(signal.type)}
+                                <h3 className="font-bold text-white text-base">
+                                  {signal.symbol} {signal.referenceNumber || ''} – {signal.timeframe}
                                 </h3>
                               </div>
                               
@@ -7881,7 +7899,7 @@ const dailyPnLChartData = useMemo(
                 ) : ['fondamentaux', 'general-chat-2', 'general-chat-3', 'general-chat-4'].includes(selectedChannel.id) ? (
                 <div className="flex flex-col h-full" style={{ background: 'var(--bg-primary)' }}>
                   {/* Messages de chat */}
-                  <div ref={messagesContainerRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-4 pb-32">
+                  <div ref={messagesContainerRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-4 pb-32 card-stagger">
                     {/* Galerie fondamentaux - desktop */}
                     {selectedChannel.id === 'fondamentaux' && (
                       <div className="w-full space-y-6">
@@ -7922,10 +7940,11 @@ const dailyPnLChartData = useMemo(
                               <span className="text-xs text-gray-500">{message.timestamp}</span>
                               <button
                                 onClick={() => handleDeleteMessage(message.id, selectedChannel.id)}
-                                className="ml-auto text-red-400 hover:text-red-600 transition-colors"
+                                className="ml-auto transition-colors opacity-40 hover:opacity-100"
+                                style={{ color: 'var(--text-muted)' }}
                                 title="Supprimer ce message"
                               >
-                                🗑️
+                                <Trash2 size={13} />
                               </button>
                             </div>
                             <div
@@ -7940,94 +7959,86 @@ const dailyPnLChartData = useMemo(
                                     if (signalData) {
                                       return (
                                         <div>
-                                          <div className="rounded-lg p-4" style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-color)' }}>
+                                          <div className={`rounded-lg p-4 ${signalData.type === 'SELL' ? 'signal-sell-accent' : 'signal-buy-accent'}`} style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-color)' }}>
                                             {signalData.status === 'CLOSED' || signalData.status === 'WIN' || signalData.status === 'LOSS' ? (
-                                              <div className="mb-3">
+                                              <div>
                                                 <div className="flex items-center gap-2 mb-2">
-                                                  <span className="text-xs">📊</span>
-                                                  <span className="text-sm font-semibold" style={{ color: 'var(--text-muted)' }}>SIGNAL FERMÉ</span>
-                                                </div>
-                                                <div className="text-sm">
-                                                  <div className="flex items-center gap-2 mb-1">
-                                                    <span className={signalData.status === 'WIN' ? 'text-green-100' : 'text-red-400'}>
-                                                      {signalData.status === 'WIN' ? '🟢 GAGNANT' : '🔴 PERDANT'}
+                                                  <span className="signal-badge signal-badge-closed">SIGNAL FERMÉ</span>
+                                                  <span className={`signal-badge ${signalData.status === 'WIN' ? 'signal-badge-win' : 'signal-badge-loss'}`}>
+                                                    {signalData.status === 'WIN' ? 'WIN' : 'LOSS'}
+                                                  </span>
+                                                  {signalData.pnl && (
+                                                    <span className={`font-bold text-sm ml-1 ${signalData.pnl.includes('-') ? 'text-red-400' : 'text-green-500'}`}>
+                                                      {signalData.pnl}
                                                     </span>
-                                                    {signalData.pnl && (
-                                                      <span className={`text-sm font-bold ${signalData.pnl.includes('-') ? 'text-red-400' : 'text-green-100'}`}>
-                                                        · {signalData.pnl}
-                                                      </span>
-                                                    )}
-                                                  </div>
-                                                  {signalData.status === 'LOSS' && signalData.signalId && (
-                                                    <div className="mt-2 pt-2" style={{ borderTop: '1px solid var(--border-color)' }}>
-                                                      <button
-                                          onClick={() => {
-                                                          const currentSignalId = signalData.signalId;
-                                                          const channelMessages = (chatMessages[selectedChannel.id] || []);
-                                                          const originalMessage = channelMessages.find((msg) => {
-                                                            const msgSignalData = formatSignalMessage(msg.text);
-                                                            return msgSignalData &&
-                                                                   msgSignalData.signalId === currentSignalId &&
-                                                                   msgSignalData.status !== 'CLOSED' &&
-                                                                   msgSignalData.status !== 'WIN' &&
-                                                                   msgSignalData.status !== 'LOSS' &&
-                                                                   msg.id !== message.id;
-                                                          });
-                                                          if (originalMessage) {
-                                                            const element = document.getElementById(`message-${originalMessage.id}`);
-                                                            if (element) {
-                                                              element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                                              element.style.backgroundColor = 'rgba(59,130,246,0.15)';
-                                                              setTimeout(() => { element.style.backgroundColor = ''; }, 2000);
-                                                            }
+                                                  )}
+                                                </div>
+                                                {signalData.status === 'LOSS' && signalData.signalId && (
+                                                  <div className="mt-2 pt-2" style={{ borderTop: '1px solid var(--border-color)' }}>
+                                                    <button
+                                                      onClick={() => {
+                                                        const currentSignalId = signalData.signalId;
+                                                        const channelMessages = (chatMessages[selectedChannel.id] || []);
+                                                        const originalMessage = channelMessages.find((msg) => {
+                                                          const msgSignalData = formatSignalMessage(msg.text);
+                                                          return msgSignalData &&
+                                                                 msgSignalData.signalId === currentSignalId &&
+                                                                 msgSignalData.status !== 'CLOSED' &&
+                                                                 msgSignalData.status !== 'WIN' &&
+                                                                 msgSignalData.status !== 'LOSS' &&
+                                                                 msg.id !== message.id;
+                                                        });
+                                                        if (originalMessage) {
+                                                          const element = document.getElementById(`message-${originalMessage.id}`);
+                                                          if (element) {
+                                                            element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                                            element.style.backgroundColor = 'rgba(59,130,246,0.15)';
+                                                            setTimeout(() => { element.style.backgroundColor = ''; }, 2000);
                                                           }
-                                                        }}
-                                                        className="flex items-center gap-1 transition-colors text-sm font-medium cursor-pointer"
-                                                        style={{ color: 'var(--text-secondary)' }}
-                                                        title="Remonter au signal d'origine"
-                                                      >
-                                                        <span className="text-lg">⬆️</span>
-                                                        <span>Voir le signal d'origine</span>
-                                                      </button>
+                                                        }
+                                                      }}
+                                                      className="flex items-center gap-1.5 text-sm font-medium cursor-pointer transition-colors"
+                                                      style={{ color: 'var(--text-secondary)' }}
+                                                    >
+                                                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                                                      Voir le signal d'origine
+                                                    </button>
+                                                  </div>
+                                                )}
+                                              </div>
+                                            ) : (
+                                              <div>
+                                                <div className="flex items-center gap-2 mb-3 flex-wrap">
+                                                  {signalTypeBadge(signalData.type)}
+                                                  <span className="font-bold text-base" style={{ color: 'var(--text-primary)' }}>{signalData.symbol}</span>
+                                                  {signalData.timeframe && <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{signalData.timeframe}</span>}
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
+                                                  {signalData.entry && (
+                                                    <div className="flex justify-between gap-2">
+                                                      <span style={{ color: 'var(--text-muted)' }}>Entrée</span>
+                                                      <span className="font-medium tabular-nums" style={{ color: 'var(--text-primary)' }}>{signalData.entry}</span>
+                                                    </div>
+                                                  )}
+                                                  {signalData.tp && (
+                                                    <div className="flex justify-between gap-2">
+                                                      <span style={{ color: 'var(--text-muted)' }}>Take Profit</span>
+                                                      <span className="font-medium tabular-nums text-green-500">{signalData.tp}</span>
+                                                    </div>
+                                                  )}
+                                                  {signalData.sl && (
+                                                    <div className="flex justify-between gap-2">
+                                                      <span style={{ color: 'var(--text-muted)' }}>Stop Loss</span>
+                                                      <span className="font-medium tabular-nums text-red-400">{signalData.sl}</span>
+                                                    </div>
+                                                  )}
+                                                  {signalData.rr && (
+                                                    <div className="flex justify-between gap-2">
+                                                      <span style={{ color: 'var(--text-muted)' }}>R:R</span>
+                                                      <span className="font-medium tabular-nums" style={{ color: 'var(--text-primary)' }}>{signalData.rr}</span>
                                                     </div>
                                                   )}
                                                 </div>
-                                              </div>
-                                            ) : (
-                                              <div className="space-y-2">
-                                                <div className="flex items-center gap-2">
-                                                  <span className="text-lg">🚀</span>
-                                                  <span className="font-bold" style={{ color: 'var(--text-primary)' }}>
-                                                    {signalData.type} {signalData.symbol}
-                                                  </span>
-                                                  {signalData.timeframe && (
-                                                    <span className="text-sm text-gray-500">{signalData.timeframe}</span>
-                                                  )}
-                                                </div>
-                                                {signalData.entry && (
-                                                  <div className="flex items-center gap-2 text-sm">
-                                                    <span className="text-gray-400">📈</span>
-                                                    <span style={{ color: 'var(--text-secondary)' }}>Entry: {signalData.entry}</span>
-                                                  </div>
-                                                )}
-                                                {signalData.tp && (
-                                                  <div className="flex items-center gap-2 text-sm">
-                                                    <span className="text-gray-400">🎯</span>
-                                                    <span style={{ color: 'var(--text-secondary)' }}>TP: {signalData.tp}</span>
-                                                  </div>
-                                                )}
-                                                {signalData.sl && (
-                                                  <div className="flex items-center gap-2 text-sm">
-                                                    <span className="text-gray-400">🛡️</span>
-                                                    <span style={{ color: 'var(--text-secondary)' }}>SL: {signalData.sl}</span>
-                                                  </div>
-                                                )}
-                                                {signalData.rr && (
-                                                  <div className="flex items-center gap-2 text-sm">
-                                                    <span className="text-gray-400">⚖️</span>
-                                                    <span style={{ color: 'var(--text-secondary)' }}>R:R {signalData.rr}</span>
-                                                  </div>
-                                                )}
                                               </div>
                                             )}
                                           </div>
@@ -8067,47 +8078,41 @@ const dailyPnLChartData = useMemo(
                                   
                                   return (
                                     <div className="mt-3 pt-3" style={{ borderTop: '1px solid var(--border-color)' }}>
-                                      <div className="flex items-center gap-2">
-                                        <span className="text-xs text-gray-500">Résultat du signal:</span>
+                                      <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Résultat</span>
                                         <button
                                           onClick={() => handleSignalStatusFromMessage(message.text, 'WIN')}
                                           disabled={isClosed}
-                                          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                                          className={`signal-badge transition-all admin-btn-press ${
                                             isClosed && currentSignal?.status === 'WIN'
-                                              ? 'bg-green-200/60 text-white border-2 border-green-200/50 shadow-lg scale-105' // Bouton WIN actif
+                                              ? 'signal-badge-win shadow-sm scale-105'
                                               : isClosed
-                                              ? 'bg-gray-500/30 text-gray-400 border border-gray-500/30 cursor-not-allowed opacity-50' // Boutons désactivés
-                                              : 'bg-green-200/20 hover:bg-green-200/30 text-green-100 border border-green-200/30 hover:scale-105' // Bouton WIN normal
+                                              ? 'signal-badge-closed opacity-40 cursor-not-allowed'
+                                              : 'signal-badge-win hover:scale-105 cursor-pointer'
                                           }`}
-                                        >
-                                          🟢 WIN
-                                        </button>
+                                        >WIN</button>
                                         <button
                                           onClick={() => handleSignalStatusFromMessage(message.text, 'LOSS')}
                                           disabled={isClosed}
-                                          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                                          className={`signal-badge transition-all admin-btn-press ${
                                             isClosed && currentSignal?.status === 'LOSS'
-                                              ? 'bg-red-300/50 text-white border-2 border-red-400 shadow-lg scale-105' // Bouton LOSS actif
+                                              ? 'signal-badge-loss shadow-sm scale-105'
                                               : isClosed
-                                              ? 'bg-gray-500/30 text-gray-400 border border-gray-500/30 cursor-not-allowed opacity-50' // Boutons désactivés
-                                              : 'bg-red-400/20 hover:bg-red-400/30 text-red-100 border border-red-400/30 hover:scale-105' // Bouton LOSS normal
+                                              ? 'signal-badge-closed opacity-40 cursor-not-allowed'
+                                              : 'signal-badge-loss hover:scale-105 cursor-pointer'
                                           }`}
-                                        >
-                                          🔴 LOSS
-                                        </button>
+                                        >LOSS</button>
                                         <button
                                           onClick={() => handleSignalStatusFromMessage(message.text, 'BE')}
                                           disabled={isClosed}
-                                          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                                          className={`signal-badge transition-all admin-btn-press ${
                                             isClosed && currentSignal?.status === 'BE'
-                                              ? 'bg-blue-500 text-white border-2 border-blue-400 shadow-lg scale-105' // Bouton BE actif
+                                              ? 'signal-badge-be shadow-sm scale-105'
                                               : isClosed
-                                              ? 'bg-gray-500/30 text-gray-400 border border-gray-500/30 cursor-not-allowed opacity-50' // Boutons désactivés
-                                              : 'bg-blue-400/20 hover:bg-blue-400/30 text-blue-300 border border-blue-400/30 hover:scale-105' // Bouton BE normal
+                                              ? 'signal-badge-closed opacity-40 cursor-not-allowed'
+                                              : 'signal-badge-be hover:scale-105 cursor-pointer'
                                           }`}
-                                        >
-                                          🔵 BE
-                                        </button>
+                                        >BE</button>
                                       </div>
                                       {isClosed && (
                                         <div className="mt-2 text-xs text-gray-400">
@@ -8214,7 +8219,7 @@ const dailyPnLChartData = useMemo(
 
       {/* Modal de création de signal */}
       {showSignalModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="rounded-lg w-full max-w-md max-h-[90vh] overflow-y-auto" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
@@ -8447,8 +8452,8 @@ const dailyPnLChartData = useMemo(
 
               {/* Modal pour ajouter un utilisateur */}
         {showUserModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-gray-800 rounded-lg p-6 w-full max-w-md">
+          <div className="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="modal-panel rounded-xl p-6 w-full max-w-md">
               <h3 className="text-xl font-bold text-white mb-4">Ajouter un utilisateur</h3>
               
               <div className="space-y-4">
@@ -8495,8 +8500,8 @@ const dailyPnLChartData = useMemo(
 
         {/* Modal de confirmation suppression */}
         {showDeleteUserModal && selectedUser && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-gray-800 rounded-lg p-6 w-full max-w-md">
+          <div className="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="modal-panel rounded-xl p-6 w-full max-w-md">
               <h3 className="text-xl font-bold text-white mb-4">Confirmer la suppression</h3>
               <p className="text-gray-300 mb-6">
                 Êtes-vous sûr de vouloir supprimer l'utilisateur <strong>{selectedUser.email}</strong> ?
@@ -8523,8 +8528,8 @@ const dailyPnLChartData = useMemo(
 
       {/* Modal pour ajouter un trade */}
       {showTradeModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-gray-800 rounded-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div className="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="modal-panel rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-lg font-semibold text-white">{editingTrade ? 'Modifier le trade' : 'Ajouter un trade'}</h2>
@@ -8931,8 +8936,8 @@ const dailyPnLChartData = useMemo(
 
       {/* Modal Fin session - 4 stats psy */}
       {showFinSessionModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-gray-800 rounded-lg w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div className="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="modal-panel rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-lg font-semibold text-white">🧠 LES 4 STATS PSY ESSENTIELLES (fin de session)</h2>
@@ -9118,8 +9123,8 @@ const dailyPnLChartData = useMemo(
 
       {/* Modal des Trades */}
       {showTradesModal && selectedTradesDate && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
-          <div className="bg-gray-800 rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="modal-backdrop fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+          <div className="modal-panel rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-xl font-bold text-white">
@@ -9342,8 +9347,8 @@ const dailyPnLChartData = useMemo(
 
       {/* Modal Tous les WIN / Tous les LOSS - Journal perso, TPLN model, et Journal Signaux */}
       {showWinsLossModal && winsLossFilter && (
-        <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4" onClick={() => setShowWinsLossModal(false)}>
-          <div className="bg-gray-800 rounded-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
+        <div className="modal-backdrop fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4" onClick={() => setShowWinsLossModal(false)}>
+          <div className="modal-panel rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
             {(() => {
               // Pour le calendrier (signaux) ou les trades (journal perso/TPLN)
               const isSignalsMode = selectedChannel.id === 'calendrier';
@@ -9440,8 +9445,8 @@ const dailyPnLChartData = useMemo(
 
       {/* Modal Tableau de performance */}
       {showPerformanceTableModal && (selectedChannel.id === 'trading-journal' || selectedChannel.id === 'tpln-model' || selectedChannel.id === 'calendrier') && (
-        <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4" onClick={() => setShowPerformanceTableModal(false)}>
-          <div className="bg-gray-800 rounded-xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col border border-gray-600" onClick={e => e.stopPropagation()}>
+        <div className="modal-backdrop fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4" onClick={() => setShowPerformanceTableModal(false)}>
+          <div className="modal-panel rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-center p-4 border-b border-gray-600">
               <h2 className="text-xl font-bold text-white">Tableau de performance</h2>
               <button onClick={() => setShowPerformanceTableModal(false)} className="text-gray-400 hover:text-white text-2xl">×</button>
@@ -9533,179 +9538,120 @@ const dailyPnLChartData = useMemo(
 
       {/* Modal des Signaux */}
       {showSignalsModal && selectedSignalsDate && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-gray-800 rounded-xl max-w-2xl w-full max-h-[80vh] overflow-y-auto">
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-bold text-white">
-                  Signaux du {selectedSignalsDate.toLocaleDateString('fr-FR', { 
-                    weekday: 'long', 
-                    year: 'numeric', 
-                    month: 'long', 
-                    day: 'numeric' 
-                  })}
+        <div className="modal-backdrop fixed inset-0 flex items-center justify-center z-50 p-4" style={{ background: 'rgba(15,23,42,0.45)', backdropFilter: 'blur(6px)' }}>
+          <div className="rounded-2xl max-w-2xl w-full max-h-[82vh] flex flex-col" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', boxShadow: '0 24px 64px rgba(0,0,0,0.18)' }}>
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid var(--border-color)' }}>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-widest mb-0.5" style={{ color: 'var(--text-muted)' }}>Journal des signaux</p>
+                <h2 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
+                  {selectedSignalsDate.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
                 </h2>
-                <button
-                  onClick={() => setShowSignalsModal(false)}
-                  className="text-gray-400 hover:text-white text-2xl"
-                >
-                  ×
-                </button>
               </div>
+              <button
+                onClick={() => setShowSignalsModal(false)}
+                className="w-8 h-8 flex items-center justify-center rounded-lg transition-colors"
+                style={{ background: 'var(--bg-hover)', color: 'var(--text-muted)' }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
 
-              <div className="space-y-4">
-                {(() => {
-                  const signalsForDate = getSignalsForDate(selectedSignalsDate);
-                  console.log('🔍 [POPUP ADMIN] Signaux trouvés:', signalsForDate.length);
-                  signalsForDate.forEach(signal => {
-                    console.log('🔍 [POPUP ADMIN] Signal individuel:', {
-                      id: signal.id,
-                      symbol: signal.symbol,
-                      image: signal.image,
-                      attachment_data: signal.attachment_data,
-                      closure_image: signal.closure_image,
-                      closure_image_type: signal.closure_image_type,
-                      closure_image_name: signal.closure_image_name,
-                      ALL_KEYS: Object.keys(signal)
-                    });
-                  });
-                  return signalsForDate;
-                })().map((signal) => (
-                  <div key={signal.id} className="bg-gray-700 rounded-lg p-4 border border-gray-600 relative">
-                    {/* Bouton supprimer */}
-                    <button
-                      onClick={async () => {
-                        if (confirm('Êtes-vous sûr de vouloir supprimer ce signal ?')) {
-                          try {
-                            const signalRef = ref(database, `signals/${signal.id}`);
-                            await remove(signalRef);
-                            
-                            // Mettre à jour l'état local
-                            setAllSignalsForStats(prev => prev.filter(s => s.id !== signal.id));
-                            setSignals(prev => prev.filter(s => s.id !== signal.id));
-                            
-                            console.log('✅ Signal supprimé:', signal.id);
-                          } catch (error) {
-                            console.error('❌ Erreur suppression signal:', error);
-                            alert('Erreur lors de la suppression');
-                          }
-                        }
-                      }}
-                      className="absolute top-2 right-2 w-6 h-6 flex items-center justify-center bg-red-600 hover:bg-red-700 text-white rounded-full text-xs font-bold transition-colors"
-                    >
-                      ×
-                    </button>
-                    
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-3">
-                        <span className={`px-2 py-1 rounded text-xs font-bold ${
-                          signal.type === 'BUY' ? 'bg-green-600 text-white' : 'bg-red-600 text-white'
-                        }`}>
-                          {signal.type}
-                        </span>
-                        <span className="text-lg font-bold text-white">{signal.symbol}</span>
-                        <span className="text-sm text-gray-400">{signal.timeframe}</span>
+            {/* Signal cards */}
+            <div className="overflow-y-auto flex-1 p-5 space-y-3">
+              {getSignalsForDate(selectedSignalsDate).map((signal) => {
+                const isWin  = signal.pnl?.includes('+') || signal.pnl?.includes('GAGNANT');
+                const isLoss = signal.pnl?.includes('-') || signal.pnl?.includes('PERDANT');
+                const cleanDesc = signal.description?.startsWith('[Auto-extracted]') ? null : signal.description;
+                return (
+                  <div key={signal.id} className="rounded-xl p-4" style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-color)' }}>
+                    {/* Row 1: badges + symbol + delete */}
+                    <div className="flex items-center justify-between gap-3 mb-3">
+                      <div className="flex items-center gap-2 flex-wrap min-w-0">
+                        {signalTypeBadge(signal.type)}
+                        <span className="font-bold text-base" style={{ color: 'var(--text-primary)' }}>{signal.symbol}</span>
+                        <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{signal.timeframe}</span>
                       </div>
-                      <span className={`px-2 py-1 rounded text-xs ${
-                        signal.status === 'WIN' ? 'bg-green-600 text-white' :
-                        signal.status === 'LOSS' ? 'bg-red-600 text-white' :
-                        signal.status === 'BE' ? 'bg-blue-600 text-white' :
-                        'bg-yellow-600 text-white'
-                      }`}>
-                        {signal.status}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4 mb-3">
-                      <div>
-                        <span className="text-sm text-gray-400">Entry:</span>
-                        <span className="text-white ml-2">{signal.entry}</span>
-                      </div>
-                      <div>
-                        <span className="text-sm text-gray-400">Take Profit:</span>
-                        <span className="text-white ml-2">{signal.takeProfit}</span>
-                      </div>
-                      <div>
-                        <span className="text-sm text-gray-400">Stop Loss:</span>
-                        <span className="text-white ml-2">{signal.stopLoss}</span>
-                      </div>
-                      <div>
-                        <span className="text-sm text-gray-400">Channel:</span>
-                        <span className="text-white ml-2">
-                          {channels.find(ch => ch.id === signal.channel_id)?.fullName || signal.channel_id}
-                        </span>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        {signalStatusBadge(signal.status)}
+                        <button
+                          onClick={async () => {
+                            if (confirm('Supprimer ce signal ?')) {
+                              try {
+                                await remove(ref(database, `signals/${signal.id}`));
+                                setAllSignalsForStats(prev => prev.filter(s => s.id !== signal.id));
+                                setSignals(prev => prev.filter(s => s.id !== signal.id));
+                              } catch { alert('Erreur lors de la suppression'); }
+                            }
+                          }}
+                          className="w-6 h-6 flex items-center justify-center rounded-full text-xs font-bold transition-colors flex-shrink-0"
+                          style={{ background: 'rgba(239,68,68,0.10)', color: '#ef4444' }}
+                          title="Supprimer"
+                        >×</button>
                       </div>
                     </div>
 
+                    {/* Row 2: stats grid */}
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 mb-3 text-sm">
+                      <div className="flex justify-between">
+                        <span style={{ color: 'var(--text-muted)' }}>Entrée</span>
+                        <span className="font-medium tabular-nums" style={{ color: 'var(--text-primary)' }}>{signal.entry}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span style={{ color: 'var(--text-muted)' }}>Take Profit</span>
+                        <span className="font-medium tabular-nums text-green-500">{signal.takeProfit}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span style={{ color: 'var(--text-muted)' }}>Stop Loss</span>
+                        <span className="font-medium tabular-nums text-red-400">{signal.stopLoss}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span style={{ color: 'var(--text-muted)' }}>Canal</span>
+                        <span className="font-medium" style={{ color: 'var(--text-primary)' }}>{channels.find(ch => ch.id === signal.channel_id)?.fullName || signal.channel_id}</span>
+                      </div>
+                    </div>
+
+                    {/* Row 3: PnL */}
                     {signal.pnl && (
-                      <div className="mb-3">
-                        <span className="text-sm text-gray-400">R:</span>
-                        <span className={`ml-2 font-bold ${
-                          signal.pnl.includes('+') || signal.pnl.includes('GAGNANT') ? 'text-green-100' : 
-                          signal.pnl.includes('-') || signal.pnl.includes('PERDANT') ? 'text-red-100' : 
-                          'text-yellow-400'
-                        }`}>
-                          {signal.pnl}
-                        </span>
+                      <div className="flex items-center gap-2 px-3 py-2 rounded-lg mb-3" style={{ background: isWin ? 'rgba(16,185,129,0.08)' : isLoss ? 'rgba(239,68,68,0.07)' : 'rgba(59,130,246,0.07)' }}>
+                        <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Résultat</span>
+                        <span className={`ml-auto font-bold text-base ${isWin ? 'text-green-500' : isLoss ? 'text-red-400' : 'text-blue-400'}`}>{signal.pnl}</span>
                       </div>
                     )}
 
-                    {signal.description && (
-                      <div className="mb-3">
-                        <span className="text-sm text-gray-400">Description:</span>
-                        <p className="text-white mt-1">{signal.description}</p>
-                      </div>
+                    {/* Row 4: description (only if real, not auto-extracted) */}
+                    {cleanDesc && (
+                      <p className="text-sm mb-3" style={{ color: 'var(--text-secondary)' }}>{cleanDesc}</p>
                     )}
 
+                    {/* Images */}
                     {(signal.attachment_data || signal.closure_image) && (
-                      <div className="mb-3">
-                        <span className="text-sm text-gray-400">Images du signal:</span>
-                        <div className="mt-2 space-y-3 flex flex-col items-center">
-                          {signal.attachment_data && (
-                            <div className="flex flex-col items-center">
-                              <span className="text-xs text-gray-500">📸 Image de création:</span>
-                              <div className="mt-1">
-                                <img 
-                                  src={signal.attachment_data} 
-                                  alt="Signal screenshot"
-                                  className="max-w-xs max-h-64 rounded-lg border border-gray-600 cursor-pointer hover:opacity-80 transition-opacity object-contain"
-                                  onClick={() => setSelectedImage(signal.attachment_data)}
-                                />
-                              </div>
-                            </div>
-                          )}
-                          {signal.closure_image && (
-                            <div className="flex flex-col items-center">
-                              <span className="text-xs text-gray-500">📸 Image de fermeture:</span>
-                              <div className="mt-1">
-                                <img 
-                                  src={signal.closure_image} 
-                                  alt="Signal closure screenshot"
-                                  className="max-w-xs max-h-64 rounded-lg border border-gray-600 cursor-pointer hover:opacity-80 transition-opacity object-contain"
-                                  onClick={() => setSelectedImage(signal.closure_image)}
-                                />
-                              </div>
-                            </div>
-                          )}
-                        </div>
+                      <div className="flex flex-wrap gap-2 mb-3">
+                        {signal.attachment_data && (
+                          <img src={signal.attachment_data} alt="Signal" className="h-24 rounded-lg border object-cover cursor-pointer hover:opacity-80 transition-opacity" style={{ borderColor: 'var(--border-color)' }} onClick={() => setSelectedImage(signal.attachment_data)} />
+                        )}
+                        {signal.closure_image && (
+                          <img src={signal.closure_image} alt="Clôture" className="h-24 rounded-lg border object-cover cursor-pointer hover:opacity-80 transition-opacity" style={{ borderColor: 'var(--border-color)' }} onClick={() => setSelectedImage(signal.closure_image)} />
+                        )}
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between text-sm text-gray-400">
-                      <span>Créé le {signal.timestamp}</span>
-                    </div>
+                    {/* Timestamp */}
+                    <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{signal.timestamp}</p>
                   </div>
-                ))}
-              </div>
+                );
+              })}
+            </div>
 
-              <div className="mt-6 pt-4 border-t border-gray-600">
-                <button
-                  onClick={() => setShowSignalsModal(false)}
-                  className="w-full bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded text-white"
-                >
-                  Fermer
-                </button>
-              </div>
+            {/* Footer */}
+            <div className="px-5 py-4" style={{ borderTop: '1px solid var(--border-color)' }}>
+              <button
+                onClick={() => setShowSignalsModal(false)}
+                className="w-full py-2.5 rounded-xl text-sm font-semibold transition-colors"
+                style={{ background: 'var(--bg-hover)', color: 'var(--text-secondary)' }}
+              >
+                Fermer
+              </button>
             </div>
           </div>
         </div>
@@ -9715,7 +9661,7 @@ const dailyPnLChartData = useMemo(
       {/* Popup Image avec Zoom */}
       {selectedImage && (
         <div 
-          className="fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4" 
+          className="modal-backdrop fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4" 
           onClick={() => {
             setSelectedImage(null);
             resetImageView();
@@ -9805,8 +9751,8 @@ const dailyPnLChartData = useMemo(
 
       {/* Modal pour ajouter un compte */}
       {showAddAccountModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 rounded-lg p-6 w-full max-w-md mx-4">
+        <div className="modal-backdrop fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="modal-panel rounded-xl p-6 w-full max-w-md mx-4">
             <h3 className="text-xl font-bold text-white mb-4">Ajouter un nouveau compte</h3>
             
             <div className="mb-4">
@@ -9885,7 +9831,7 @@ const dailyPnLChartData = useMemo(
       {/* Modal de notification admin */}
       {showNotificationModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 rounded-lg p-6 w-full max-w-md mx-4">
+          <div className="modal-panel rounded-xl p-6 w-full max-w-md mx-4">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold text-white">📢 Envoyer une notification</h3>
               <button
@@ -9986,8 +9932,8 @@ const dailyPnLChartData = useMemo(
 
       {/* Modal de notification livestream personnalisée */}
       {showObsModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4">
-          <div className="bg-gray-800 rounded-xl w-full max-w-lg border border-gray-700">
+        <div className="modal-backdrop fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4">
+          <div className="modal-panel rounded-2xl w-full max-w-lg">
             <div className="flex justify-between items-center p-5 border-b border-gray-700">
               <h3 className="text-white font-bold text-lg">🎙️ Configurer OBS</h3>
               <button onClick={() => { setShowObsModal(false); setObsToken(''); }} className="text-gray-400 hover:text-white text-xl">✕</button>
@@ -10071,7 +10017,7 @@ const dailyPnLChartData = useMemo(
 
       {showLivestreamModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 rounded-lg p-6 w-full max-w-md mx-4">
+          <div className="modal-panel rounded-xl p-6 w-full max-w-md mx-4">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-semibold text-white">🔴 Notification Livestream</h3>
               <button
@@ -10122,8 +10068,8 @@ const dailyPnLChartData = useMemo(
 
       {/* Modal de gestion des raisons de perte */}
       {showLossReasonsModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-gray-800 rounded-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+        <div className="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="modal-panel rounded-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex justify-between items-center mb-6">
                 <h3 className="text-xl font-semibold text-white">⚙️ Gérer les raisons de perte</h3>
@@ -10282,8 +10228,8 @@ const dailyPnLChartData = useMemo(
 
       {/* Modal: Signaux/Trades de la semaine */}
       {showWeekSignalsModal && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" key={`week-modal-${selectedAccount}-${selectedWeek}`}>
-          <div className="bg-gray-800 rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="modal-backdrop fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" key={`week-modal-${selectedAccount}-${selectedWeek}`}>
+          <div className="modal-panel rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-2xl font-bold text-white">

@@ -21,7 +21,7 @@ function AudioPlayer({ src, isSent }: { src: string; isSent: boolean }) {
 
   const fmtSec = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const accent = isSent ? '#fff' : '#10b981';
-  const bg = isSent ? 'rgba(255,255,255,0.2)' : '#374151';
+  const bg = isSent ? 'rgba(255,255,255,0.2)' : '#d1d5db';
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: 200 }}>
@@ -87,9 +87,9 @@ function fmtDateSep(iso: string) {
 function DateSep({ iso }: { iso: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '8px 0' }}>
-      <div style={{ flex: 1, height: 1, background: '#374151' }} />
-      <span style={{ fontSize: 11, color: '#6b7280', background: '#111827', padding: '2px 10px', borderRadius: 20, border: '1px solid #374151', whiteSpace: 'nowrap' }}>{fmtDateSep(iso)}</span>
-      <div style={{ flex: 1, height: 1, background: '#374151' }} />
+      <div style={{ flex: 1, height: 1, background: '#e5e7eb' }} />
+      <span style={{ fontSize: 11, color: '#6b7280', background: '#ffffff', padding: '2px 10px', borderRadius: 20, border: '1px solid #e5e7eb', whiteSpace: 'nowrap' }}>{fmtDateSep(iso)}</span>
+      <div style={{ flex: 1, height: 1, background: '#e5e7eb' }} />
     </div>
   );
 }
@@ -393,7 +393,7 @@ export default function SupportChat({ userId, userEmail, visitorName, onNewAdmin
     : null;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: '#111827', position: 'relative' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: '#ffffff', position: 'relative' }}>
       {sessionOverlay}
       {/* Bandeau session vidéo */}
       {sessionRoom && !sessionJoined && (
@@ -411,12 +411,12 @@ export default function SupportChat({ userId, userEmail, visitorName, onNewAdmin
         </div>
       )}
       {/* Header */}
-      <div style={{ padding: '14px 20px', background: '#1f2937', borderBottom: '1px solid #374151', display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div style={{ padding: '14px 20px', background: '#f8f9fa', borderBottom: '1px solid #e5e7eb', display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'linear-gradient(135deg, #10b981, #059669)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: 16, flexShrink: 0, overflow: 'hidden' }}>
           {adminAvatar ? <img src={adminAvatar} alt={adminName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : adminName.charAt(0).toUpperCase()}
         </div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 700, fontSize: 15, color: '#f9fafb', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ fontWeight: 700, fontSize: 15, color: '#111827', display: 'flex', alignItems: 'center', gap: 6 }}>
             {adminName}
             <svg width="16" height="16" viewBox="0 0 24 24" fill="#10b981"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
           </div>
@@ -439,13 +439,13 @@ export default function SupportChat({ userId, userEmail, visitorName, onNewAdmin
 
       {/* Delete confirmation dialog */}
       {showDeleteConfirm && (
-        <div style={{ position: 'absolute', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-          <div style={{ background: '#1f2937', border: '1px solid #374151', borderRadius: 16, padding: 24, maxWidth: 320, width: '100%', textAlign: 'center' }}>
+        <div style={{ position: 'absolute', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+          <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 16, padding: 24, maxWidth: 320, width: '100%', textAlign: 'center' }}>
             <div style={{ fontSize: 32, marginBottom: 12 }}>🗑️</div>
-            <div style={{ fontWeight: 700, fontSize: 16, color: '#f9fafb', marginBottom: 8 }}>Supprimer la conversation ?</div>
-            <div style={{ fontSize: 13, color: '#9ca3af', marginBottom: 24 }}>Tous les messages seront définitivement supprimés.</div>
+            <div style={{ fontWeight: 700, fontSize: 16, color: '#111827', marginBottom: 8 }}>Supprimer la conversation ?</div>
+            <div style={{ fontSize: 13, color: '#6b7280', marginBottom: 24 }}>Tous les messages seront définitivement supprimés.</div>
             <div style={{ display: 'flex', gap: 10 }}>
-              <button onClick={() => setShowDeleteConfirm(false)} style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: '1px solid #374151', background: 'transparent', color: '#d1d5db', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Annuler</button>
+              <button onClick={() => setShowDeleteConfirm(false)} style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: '1px solid #e5e7eb', background: 'transparent', color: '#374151', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Annuler</button>
               <button onClick={deleteConversation} disabled={deleting} style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: 'none', background: '#ef4444', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>
                 {deleting ? '...' : 'Supprimer'}
               </button>
@@ -456,11 +456,11 @@ export default function SupportChat({ userId, userEmail, visitorName, onNewAdmin
 
 
       {/* Messages */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '20px 16px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '20px 16px', display: 'flex', flexDirection: 'column', gap: 6, background: '#ffffff' }}>
         {messages.length === 0 && (
           <div style={{ textAlign: 'center', color: '#6b7280', fontSize: 13, margin: 'auto', paddingTop: 40 }}>
             <div style={{ fontSize: 32, marginBottom: 12 }}>💬</div>
-            <div style={{ fontWeight: 600, marginBottom: 4, color: '#9ca3af' }}>Comment puis-je t'aider ?</div>
+            <div style={{ fontWeight: 600, marginBottom: 4, color: '#374151' }}>Comment puis-je t'aider ?</div>
             <div>Envoie un message ci-dessous.</div>
           </div>
         )}
@@ -472,7 +472,7 @@ export default function SupportChat({ userId, userEmail, visitorName, onNewAdmin
               {showSep && <DateSep iso={m.created_at} />}
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, flexDirection: isSent ? 'row-reverse' : 'row', alignSelf: isSent ? 'flex-end' : 'flex-start', maxWidth: '82%' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: isSent ? 'flex-end' : 'flex-start' }}>
-                  <div style={{ padding: m.message_type === 'text' ? '10px 14px' : '6px', borderRadius: isSent ? '18px 18px 4px 18px' : '18px 18px 18px 4px', background: isSent ? '#10b981' : '#1f2937', color: '#f9fafb', fontSize: 14, lineHeight: 1.45, wordBreak: 'break-word', whiteSpace: 'pre-wrap', border: isSent ? 'none' : '1px solid #374151' }}>
+                  <div style={{ padding: m.message_type === 'text' ? '10px 14px' : '6px', borderRadius: isSent ? '18px 18px 4px 18px' : '18px 18px 18px 4px', background: isSent ? '#10b981' : '#f3f4f6', color: isSent ? '#ffffff' : '#111827', fontSize: 14, lineHeight: 1.45, wordBreak: 'break-word', whiteSpace: 'pre-wrap', border: isSent ? 'none' : '1px solid #e5e7eb' }}>
                     {m.message_type === 'text' && m.content}
                     {m.message_type === 'image' && m.file_url && (
                       <img src={m.file_url} alt="image" style={{ maxWidth: 220, borderRadius: 12, display: 'block', cursor: 'pointer' }} onClick={() => window.open(m.file_url!)} />
@@ -486,7 +486,7 @@ export default function SupportChat({ userId, userEmail, visitorName, onNewAdmin
                       <AudioPlayer src={m.file_url} isSent={isSent} />
                     )}
                   </div>
-                  <div style={{ fontSize: 11, color: '#4b5563', marginTop: 2, padding: '0 4px' }}>{fmtTime(m.created_at)}</div>
+                  <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2, padding: '0 4px' }}>{fmtTime(m.created_at)}</div>
                 </div>
               </div>
             </React.Fragment>
@@ -497,7 +497,7 @@ export default function SupportChat({ userId, userEmail, visitorName, onNewAdmin
       </div>
 
       {/* Input */}
-      <div style={{ padding: '8px 10px', background: '#1f2937', borderTop: '1px solid #374151' }}>
+      <div style={{ padding: '8px 10px', background: '#f8f9fa', borderTop: '1px solid #e5e7eb' }}>
         {recording && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 12px', background: 'rgba(239,68,68,0.15)', borderRadius: 20, marginBottom: 8, border: '1px solid rgba(239,68,68,0.3)' }}>
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#ef4444', animation: 'pulse 1s infinite', flexShrink: 0 }} />
@@ -523,9 +523,9 @@ export default function SupportChat({ userId, userEmail, visitorName, onNewAdmin
             placeholder="Écrire ici..."
             maxLength={2000}
             disabled={sending || recording}
-            style={{ flex: 1, border: '1px solid #374151', borderRadius: 20, padding: '9px 14px', fontSize: 14, outline: 'none', resize: 'none', maxHeight: 80, fontFamily: 'inherit', background: '#111827', color: '#f9fafb' }}
+            style={{ flex: 1, border: '1px solid #e5e7eb', borderRadius: 20, padding: '9px 14px', fontSize: 14, outline: 'none', resize: 'none', maxHeight: 80, fontFamily: 'inherit', background: '#ffffff', color: '#111827' }}
             onFocus={e => (e.target.style.borderColor = '#10b981')}
-            onBlur={e => (e.target.style.borderColor = '#374151')}
+            onBlur={e => (e.target.style.borderColor = '#e5e7eb')}
           />
 
           {/* Mic or Send */}
@@ -534,7 +534,7 @@ export default function SupportChat({ userId, userEmail, visitorName, onNewAdmin
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
             </button>
           ) : (
-            <button onClick={recording ? stopRecording : startRecording} disabled={sending} style={{ width: 38, height: 38, borderRadius: '50%', background: recording ? '#ef4444' : '#374151', color: recording ? '#fff' : '#9ca3af', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'background 0.15s' }} title={recording ? 'Arrêter' : 'Message vocal'}>
+            <button onClick={recording ? stopRecording : startRecording} disabled={sending} style={{ width: 38, height: 38, borderRadius: '50%', background: recording ? '#ef4444' : '#e5e7eb', color: recording ? '#fff' : '#6b7280', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'background 0.15s' }} title={recording ? 'Arrêter' : 'Message vocal'}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>
               </svg>

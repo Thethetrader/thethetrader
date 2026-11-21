@@ -58,10 +58,11 @@ export default function HomeFeed({ isAdmin, userId, username, sessionToken, shar
   const [commentInput, setCommentInput] = useState<Record<string, string>>({});
 
   // Create post form state
-  const [newType, setNewType] = useState<PostType>('info');
+  const [newType, setNewType] = useState<PostType>('achat');
   const [newContent, setNewContent] = useState('');
   const [newImage, setNewImage] = useState<{ data: string; mime: string; preview: string } | null>(null);
   const [posting, setPosting] = useState(false);
+  const [filterType, setFilterType] = useState<PostType | null>(null);
   const [shareToSalon, setShareToSalon] = useState(false);
   const [selectedShareChannel, setSelectedShareChannel] = useState<string>('');
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -183,51 +184,85 @@ export default function HomeFeed({ isAdmin, userId, username, sessionToken, shar
     else grouped.push({ key, label: formatDate(post.created_at), posts: [post] });
   });
 
+  const visiblePosts = filterType ? posts.filter(p => p.type === filterType) : posts;
+  const grouped2: { key: string; label: string; posts: Post[] }[] = [];
+  visiblePosts.forEach(post => {
+    const key = dayKey(post.created_at);
+    const group = grouped2.find(g => g.key === key);
+    if (group) group.posts.push(post);
+    else grouped2.push({ key, label: formatDate(post.created_at), posts: [post] });
+  });
+
   return (
     <div style={{ background: 'var(--bg-primary)', minHeight: '100%', color: 'var(--text-primary)' }}>
       {/* Header */}
-      <div style={{ padding: '16px 16px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <h1 style={{ fontSize: 26, fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>Accueil</h1>
+      <div style={{ padding: '20px 20px 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+        <div>
+          <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.3px' }}>Fil d'actualité</h1>
+          <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>Publications de la communauté TPLN</p>
+        </div>
         {isAdmin && (
           <button
             onClick={() => setShowCreate(true)}
-            style={{ width: 38, height: 38, borderRadius: '50%', background: '#3b82f6', border: 'none', color: '#fff', fontSize: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-          >+</button>
+            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', borderRadius: 8, background: '#10b981', border: 'none', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Publier
+          </button>
         )}
       </div>
 
-      {/* Type filter chips — admin only */}
-      {isAdmin && (
-        <div style={{ display: 'flex', gap: 8, padding: '12px 16px', overflowX: 'auto' }}>
-          {(Object.entries(POST_CONFIG) as [PostType, typeof POST_CONFIG[PostType]][]).map(([type, cfg]) => (
-            <span key={type} style={{ flexShrink: 0, padding: '4px 12px', borderRadius: 20, background: cfg.lightBg, border: `1px solid ${cfg.color}`, color: cfg.color, fontSize: 12, fontWeight: 600 }}>
-              {cfg.emoji} {cfg.label}
-            </span>
-          ))}
-        </div>
-      )}
+      {/* Filter tabs */}
+      <div style={{ display: 'flex', gap: 6, padding: '14px 20px 0', overflowX: 'auto' }}>
+        <button
+          onClick={() => setFilterType(null)}
+          style={{ flexShrink: 0, padding: '5px 14px', borderRadius: 999, border: `1.5px solid ${filterType === null ? 'var(--text-primary)' : 'var(--border-color)'}`, background: filterType === null ? 'var(--text-primary)' : 'transparent', color: filterType === null ? 'var(--bg-primary)' : 'var(--text-secondary)', fontSize: 12, fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s' }}
+        >Tout</button>
+        {(Object.entries(POST_CONFIG) as [PostType, typeof POST_CONFIG[PostType]][]).map(([type, cfg]) => (
+          <button
+            key={type}
+            onClick={() => setFilterType(filterType === type ? null : type)}
+            style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5, padding: '5px 12px', borderRadius: 999, border: `1.5px solid ${filterType === type ? cfg.color : 'var(--border-color)'}`, background: filterType === type ? cfg.lightBg : 'transparent', color: filterType === type ? cfg.color : 'var(--text-secondary)', fontSize: 12, fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s' }}
+          >
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: cfg.color, flexShrink: 0 }} />
+            {cfg.label}
+          </button>
+        ))}
+      </div>
 
       {/* Feed */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>Chargement…</div>
-      ) : posts.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>Aucune publication pour l'instant</div>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '60px 20px', gap: 12 }}>
+          <div style={{ width: 36, height: 36, borderRadius: '50%', border: '3px solid var(--border-color)', borderTopColor: '#10b981', animation: 'spin 0.8s linear infinite' }} />
+          <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Chargement…</span>
+        </div>
+      ) : visiblePosts.length === 0 ? (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '64px 20px', gap: 14 }}>
+          <div style={{ width: 56, height: 56, borderRadius: 16, background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 22h16a2 2 0 002-2V4a2 2 0 00-2-2H8a2 2 0 00-2 2v2"/><path d="M2 10h6"/><path d="M2 14h6"/><path d="M2 18h6"/>
+            </svg>
+          </div>
+          <div style={{ textAlign: 'center' }}>
+            <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>Aucune publication</p>
+            <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>{filterType ? 'Aucun post dans cette catégorie' : 'Les publications apparaîtront ici'}</p>
+          </div>
+        </div>
       ) : (
         <div style={{ padding: '0 0 calc(20px + env(safe-area-inset-bottom, 0px))' }}>
-          {grouped.map(group => (
+          {grouped2.map(group => (
             <div key={group.key}>
-              <div style={{ padding: '16px 16px 8px', fontSize: 20, fontWeight: 700, color: 'var(--text-primary)' }}>{group.label}</div>
+              <div style={{ padding: '20px 20px 8px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{group.label}</div>
               {group.posts.map(post => {
                 const cfg = POST_CONFIG[post.type] || POST_CONFIG.info;
                 const uid = userId || 'anon';
                 const expanded = expandedComments.has(post.id);
                 return (
-                  <div key={post.id} style={{ margin: '0 12px 12px', borderRadius: 12, background: 'var(--bg-secondary)', overflow: 'hidden', borderLeft: `4px solid ${cfg.color}` }}>
+                  <div key={post.id} style={{ margin: '0 16px 10px', borderRadius: 12, background: 'var(--bg-secondary)', overflow: 'hidden', border: '1px solid var(--border-color)', borderLeft: `3px solid ${cfg.color}` }}>
                     {/* Post header */}
                     <div style={{ padding: '12px 14px 8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ fontSize: 14 }}>{cfg.emoji}</span>
-                        <span style={{ fontSize: 13, fontWeight: 700, color: cfg.color }}>{cfg.label}</span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', padding: '2px 8px', borderRadius: 999, background: cfg.lightBg, fontSize: 11, fontWeight: 700, color: cfg.color, letterSpacing: '0.04em' }}>{cfg.label}</span>
                       </div>
                       <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{formatTime(post.created_at)}</span>
                     </div>
@@ -309,26 +344,34 @@ export default function HomeFeed({ isAdmin, userId, username, sessionToken, shar
 
       {/* Create post modal */}
       {showCreate && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 200, display: 'flex', alignItems: 'flex-end' }}>
-          <div style={{ width: '100%', background: 'var(--bg-secondary)', borderRadius: '20px 20px 0 0', padding: '20px 16px', paddingBottom: 'calc(90px + env(safe-area-inset-bottom, 0px))', maxHeight: '90vh', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: 'var(--text-primary)' }}>Nouvelle publication</h2>
-              <button onClick={() => setShowCreate(false)} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: 22, cursor: 'pointer' }}>✕</button>
+        <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.45)', backdropFilter: 'blur(6px)', zIndex: 200, display: 'flex', alignItems: 'flex-end' }}>
+          <div className="modal-sheet" style={{ width: '100%', background: 'var(--bg-secondary)', borderRadius: '20px 20px 0 0', padding: '20px 16px', paddingBottom: 'calc(90px + env(safe-area-inset-bottom, 0px))', maxHeight: '90vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>Nouvelle publication</h2>
+                <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>Visible par tous les membres</p>
+              </div>
+              <button onClick={() => setShowCreate(false)} style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--bg-hover)', border: '1px solid var(--border-color)', color: 'var(--text-muted)', fontSize: 16, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
             </div>
 
             {/* Type selector */}
-            <p style={{ margin: '0 0 10px', fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1 }}>Type</p>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 }}>
-              {(Object.entries(POST_CONFIG) as [PostType, typeof POST_CONFIG[PostType]][]).map(([type, cfg]) => (
-                <button
-                  key={type}
-                  onClick={() => setNewType(type)}
-                  style={{ padding: '10px 12px', borderRadius: 10, border: `2px solid ${newType === type ? cfg.color : 'var(--border-color)'}`, background: newType === type ? cfg.lightBg : 'var(--bg-primary)', color: newType === type ? cfg.color : 'var(--text-secondary)', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, transition: 'all 0.15s' }}
-                >
-                  <span style={{ fontSize: 16 }}>{cfg.emoji}</span>
-                  {cfg.label}
-                </button>
-              ))}
+            <p style={{ margin: '0 0 8px', fontSize: 11, color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Catégorie</p>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 18 }}>
+              {(Object.entries(POST_CONFIG) as [PostType, typeof POST_CONFIG[PostType]][]).map(([type, cfg]) => {
+                const active = newType === type;
+                return (
+                  <button
+                    key={type}
+                    onClick={() => setNewType(type)}
+                    style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '8px 16px', borderRadius: 999, border: `1.5px solid ${active ? cfg.color : 'var(--border-color)'}`, background: active ? cfg.color : 'var(--bg-primary)', color: active ? '#fff' : 'var(--text-secondary)', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.18s', boxShadow: active ? `0 2px 10px ${cfg.color}40` : 'none' }}
+                  >
+                    <span style={{ width: 7, height: 7, borderRadius: '50%', background: active ? 'rgba(255,255,255,0.7)' : cfg.color, flexShrink: 0 }} />
+                    {cfg.label}
+                  </button>
+                );
+              })}
             </div>
 
             {/* Content */}
@@ -390,9 +433,9 @@ export default function HomeFeed({ isAdmin, userId, username, sessionToken, shar
             <button
               onClick={handlePost}
               disabled={!newContent.trim() || posting || (shareToSalon && !selectedShareChannel)}
-              style={{ marginTop: 14, width: '100%', padding: '14px', borderRadius: 12, background: POST_CONFIG[newType].color, border: 'none', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', opacity: (!newContent.trim() || posting || (shareToSalon && !selectedShareChannel)) ? 0.5 : 1, transition: 'opacity 0.15s' }}
+              style={{ marginTop: 14, width: '100%', padding: '14px', borderRadius: 12, background: (!newContent.trim() || posting || (shareToSalon && !selectedShareChannel)) ? 'var(--bg-hover)' : POST_CONFIG[newType].color, border: `1.5px solid ${(!newContent.trim() || posting || (shareToSalon && !selectedShareChannel)) ? 'var(--border-color)' : 'transparent'}`, color: (!newContent.trim() || posting || (shareToSalon && !selectedShareChannel)) ? 'var(--text-muted)' : '#fff', fontSize: 15, fontWeight: 700, cursor: (!newContent.trim() || posting) ? 'not-allowed' : 'pointer', transition: 'all 0.2s', boxShadow: (!newContent.trim() || posting) ? 'none' : `0 4px 14px ${POST_CONFIG[newType].color}50` }}
             >
-              {posting ? 'Publication…' : 'Publier'}
+              {posting ? 'Publication en cours…' : 'Publier'}
             </button>
           </div>
         </div>

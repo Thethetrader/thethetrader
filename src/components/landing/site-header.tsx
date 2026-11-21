@@ -56,8 +56,8 @@ export function SiteHeader({ onOpenAuth }: { onOpenAuth?: () => void }) {
             <li className="landing-mobile-burger ml-auto items-center gap-2" style={{ display: "none" }}>
               <a
                 href="#trial"
-                className="landing-mobile-cta flex items-center justify-center rounded-lg text-[13px] font-medium text-white"
-                style={{ background: "#1a6b2a", height: 34, padding: "0 12px" }}
+                className="landing-mobile-cta flex items-center justify-center rounded-lg text-[13px] font-medium"
+                style={{ background: "#1a6b2a", color: "#ffffff", height: 34, padding: "0 12px" }}
               >
                 Essayer Gratuitement
               </a>
@@ -107,8 +107,8 @@ export function SiteHeader({ onOpenAuth }: { onOpenAuth?: () => void }) {
             <li className="landing-desktop-nav ml-auto flex items-center gap-2">
               <a
                 href="#trial"
-                className="trial-button flex h-8 items-center gap-1 rounded-lg border border-transparent px-2.5 text-[13px] font-medium text-white transition-all duration-150 ease-[cubic-bezier(0.4,0,0.2,1)]"
-                style={{ background: "#1a6b2a" }}
+                className="trial-button flex h-8 items-center gap-1 rounded-lg border border-transparent px-2.5 text-[13px] font-medium transition-all duration-150 ease-[cubic-bezier(0.4,0,0.2,1)]"
+                style={{ background: "#1a6b2a", color: "#ffffff" }}
                 onMouseEnter={(e) => {
                   (e.currentTarget as HTMLElement).style.background = "#155722";
                 }}
