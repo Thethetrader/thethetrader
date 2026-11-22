@@ -472,6 +472,26 @@
   from { transform: translateY(-50%); }
   to   { transform: translateY(0); }
 }
+@keyframes partners-marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* Scroll performance: isolate paint areas + GPU-promote animated elements */
+.hero       { contain: layout style; }
+.ecosystem  { contain: layout style; }
+.reviews    { contain: layout style; }
+.programs   { contain: layout style; }
+
+.reviews .reviews-marquee-col { will-change: transform; }
+
+/* Partners strip marquee */
+[style*="partners-marquee"] { will-change: transform; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reviews .reviews-marquee-col { animation: none !important; }
+  [style*="partners-marquee"]   { animation: none !important; }
+}
 
 @media (max-width: 768px) {
   /* ---- Mobile fixed bottom CTA ---- */

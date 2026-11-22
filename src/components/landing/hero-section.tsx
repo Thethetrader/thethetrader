@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRightIcon, StarIcon } from "./icons";
 
 const WORDS = ["bruit.", "hasard."] as const;
@@ -15,45 +15,55 @@ const CELL_COUNT = GRID_ROWS * GRID_COLS;
 const COLORFLOW_SRC =
   "https://colorflow.ls.graphics/embed.html#eyJjb2xvcnMiOlsiI0ZGRkZGRiIsIiNGOEY4RjgiLCIjRkNGQ0ZDIiwiI0YwRjBGMCJdLCJzcGVlZCI6MC41LCJob3Jpem9udGFsUHJlc3N1cmUiOjMsInZlcnRpY2FsUHJlc3N1cmUiOjMsIndhdmVGcmVxdWVuY3lYIjozLCJ3YXZlRnJlcXVlbmN5WSI6MywiaGlnaGxpZ2h0cyI6NSwiYW1wbGl0dWRlIjoxLCJzaGFkb3dzIjo1LCJuaXR0cyI6MX0=";
 
-function makeInitialLights() {
-  const arr = new Array(CELL_COUNT).fill(false);
-  for (let i = 0; i < 12; i += 1) {
-    arr[Math.floor(Math.random() * CELL_COUNT)] = true;
-  }
-  return arr;
-}
-
 export function HeroSection({ onOpenAuth }: { onOpenAuth?: () => void }) {
   const [activeIdx, setActiveIdx] = useState(0);
-  const [lights, setLights] = useState<boolean[]>(() => new Array(CELL_COUNT).fill(false));
+  const cellEls = useRef<(HTMLDivElement | null)[]>([]);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const pausedRef = useRef(false);
 
+  // Word cycling — pauses when hero is off-screen
   useEffect(() => {
-    setLights(makeInitialLights());
     const id = window.setInterval(() => {
-      setActiveIdx((i) => (i + 1) % WORDS.length);
+      if (!pausedRef.current) setActiveIdx((i) => (i + 1) % WORDS.length);
     }, 3000);
     return () => window.clearInterval(id);
   }, []);
 
+  // Light animation via direct DOM — zero React re-renders
   useEffect(() => {
+    // seed initial lights
+    for (let i = 0; i < 12; i++) {
+      const el = cellEls.current[Math.floor(Math.random() * CELL_COUNT)];
+      if (el) el.style.opacity = "0.3";
+    }
+
     const id = window.setInterval(() => {
-      setLights((prev) => {
-        const next = prev.slice();
-        const toggles = 3 + Math.floor(Math.random() * 3);
-        for (let i = 0; i < toggles; i += 1) {
-          const idx = Math.floor(Math.random() * CELL_COUNT);
-          next[idx] = !next[idx];
-        }
-        return next;
-      });
+      if (pausedRef.current) return;
+      const toggles = 3 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < toggles; i++) {
+        const idx = Math.floor(Math.random() * CELL_COUNT);
+        const el = cellEls.current[idx];
+        if (!el) continue;
+        el.style.opacity = el.style.opacity === "0.3" ? "0" : "0.3";
+      }
     }, 500);
     return () => window.clearInterval(id);
   }, []);
 
-  const cells = useMemo(() => Array.from({ length: CELL_COUNT }, (_, i) => i), []);
+  // Pause both intervals when hero scrolls off-screen
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const obs = new IntersectionObserver(([entry]) => {
+      pausedRef.current = !entry.isIntersecting;
+    }, { threshold: 0 });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
 
   return (
     <section
+      ref={sectionRef}
       className="hero relative overflow-hidden bg-white"
       style={{
         padding: "16px 0 80px",
@@ -137,16 +147,17 @@ export function HeroSection({ onOpenAuth }: { onOpenAuth?: () => void }) {
             transform: "matrix(1,0,0,1,-500.5,-342.57)",
           }}
         >
-          {cells.map((i) => (
+          {Array.from({ length: CELL_COUNT }, (_, i) => (
             <div
               key={i}
+              ref={(el) => { cellEls.current[i] = el; }}
               style={{
                 borderTop: "1px solid rgb(255,255,255)",
                 borderRight: "1px solid oklch(0.141 0.005 285.823)",
                 borderBottom: "1px solid oklch(0.141 0.005 285.823)",
                 borderLeft: "1px solid rgb(255,255,255)",
                 backgroundColor: "oklch(0.141 0.005 285.823)",
-                opacity: lights[i] ? 0.3 : 0,
+                opacity: 0,
                 transition: "opacity 0.4s ease",
               }}
             />
