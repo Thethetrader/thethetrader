@@ -26,4 +26,31 @@ dist-ssr
 # Local Netlify folder
 .netlify
 .env.local
+.env
 .claude/
+
+# Secrets & certificats
+key.pem
+cert.pem
+*.pem
+
+# Cursor IDE
+.cursor/
+
+# Anciennes copies de projet
+thethetrader/
+thethetrader-final/
+
+# Gros médias (utilise Git LFS si nécessaire)
+*.mov
+*.MOV
+*.mp4
+dash.mov
+videodiscord.*
+
+# Build compilés dans public/ (générés par Vite)
+public/assets/
+
+# Fichiers macOS
+"Capture d'écran *"
+*.DS_Store
