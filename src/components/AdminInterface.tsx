@@ -6074,13 +6074,13 @@ const dailyPnLChartData = useMemo(
   // Sidebar nav classes — dark/light adaptatives
   const navActive = isDark
     ? 'bg-gray-700 text-white'
-    : 'bg-slate-900 text-white font-medium shadow-sm';
+    : 'bg-green-50 text-green-700 font-semibold border-l-[3px] border-green-600 pl-2.5 rounded-l-none';
   const navInactive = isDark
     ? 'text-gray-400 hover:text-white hover:bg-gray-700'
     : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100';
   const sectionLabel = isDark
     ? 'text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2'
-    : 'text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-2 mt-1';
+    : 'text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2 mt-1';
 
   return (
     <div className="h-screen w-full overflow-hidden flex" style={{ paddingTop: '0px', background: 'var(--bg-primary)', color: 'var(--text-primary)', minHeight: '100vh' }}>
