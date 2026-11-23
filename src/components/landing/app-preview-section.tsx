@@ -5,6 +5,7 @@ const FEATURES = [
     label: "Journal TPLN",
     before: "Ton",
     accent: "journal.",
+    accentColor: "#0AABF0",
     src: "/images/ecosystem/tpln-section2-1.webp",
     kind: "img" as const,
   },
@@ -12,98 +13,159 @@ const FEATURES = [
     label: "Sessions Live",
     before: "Tes",
     accent: "sessions live.",
-    src: "/images/ecosystem/tpln-section3.mp4",
-    kind: "video" as const,
+    accentColor: "#8F66FF",
+    src: "/images/ecosystem/tpln-section4-1.webp",
+    kind: "img" as const,
   },
   {
     label: "Application TPLN",
     before: "Un seul",
     accent: "environnement.",
-    src: "/images/ecosystem/tpln-section4-1.webp",
+    accentColor: "#0AABF0",
+    src: "/images/ecosystem/tpln-section4-2.webp",
     kind: "img" as const,
   },
   {
     label: "Modèle TPLN",
     before: "Ta",
     accent: "méthode.",
+    accentColor: "#8F66FF",
     src: "/images/ecosystem/tpln-section2-2.webp",
     kind: "img" as const,
   },
 ];
 
-const INTERVAL = 3000;
+const INTERVAL = 3200;
 
 export function AppPreviewSection() {
   const [idx, setIdx] = useState(0);
-  const [fade, setFade] = useState(true);
+  const [animating, setAnimating] = useState(false);
+  const [displayIdx, setDisplayIdx] = useState(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  const goTo = (next: number) => {
-    setFade(false);
+  const advance = (next: number) => {
+    if (animating) return;
+    setAnimating(true);
     setTimeout(() => {
-      setIdx(next);
-      setFade(true);
-    }, 220);
+      setDisplayIdx(next);
+      setAnimating(false);
+    }, 300);
+    setIdx(next);
   };
 
-  useEffect(() => {
+  const startTimer = () => {
+    if (timerRef.current) clearInterval(timerRef.current);
     timerRef.current = setInterval(() => {
       setIdx((cur) => {
         const next = (cur + 1) % FEATURES.length;
-        setFade(false);
+        setAnimating(true);
         setTimeout(() => {
-          setIdx(next);
-          setFade(true);
-        }, 220);
-        return cur;
+          setDisplayIdx(next);
+          setAnimating(false);
+        }, 300);
+        return next;
       });
     }, INTERVAL);
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, []);
+  };
 
   useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.load();
-      videoRef.current.play().catch(() => {});
-    }
-  }, [idx]);
+    startTimer();
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+  }, []);
 
-  const f = FEATURES[idx];
+  const f = FEATURES[displayIdx];
 
   return (
     <section
       style={{
-        background: "oklch(0.13 0.01 260)",
-        padding: "80px 20px",
+        background: "#F7F5F0",
+        padding: "80px 20px 100px",
         overflow: "hidden",
       }}
     >
-      <div style={{ maxWidth: 900, margin: "0 auto", textAlign: "center" }}>
-        {/* Cycling dots */}
-        <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 48 }}>
+      <div style={{ maxWidth: 800, margin: "0 auto", textAlign: "center" }}>
+
+        {/* Headline with slide-up animation */}
+        <div style={{ marginBottom: 56, minHeight: 160 }}>
+          <div
+            style={{
+              transform: animating ? "translateY(16px)" : "translateY(0)",
+              opacity: animating ? 0 : 1,
+              transition: "transform 0.3s cubic-bezier(0.4,0,0.2,1), opacity 0.3s ease",
+            }}
+          >
+            <h2
+              style={{
+                margin: 0,
+                fontSize: "clamp(56px, 10vw, 96px)",
+                fontWeight: 800,
+                lineHeight: 1.0,
+                letterSpacing: "-0.05em",
+                color: "#111",
+              }}
+            >
+              {f.before}{" "}
+              <span style={{ color: f.accentColor }}>{f.accent}</span>
+            </h2>
+          </div>
+        </div>
+
+        {/* Screenshot card */}
+        <div
+          style={{
+            position: "relative",
+            maxWidth: 560,
+            margin: "0 auto 56px",
+          }}
+        >
+          {/* Floating shadow */}
+          <div
+            style={{
+              position: "absolute",
+              inset: "16px 24px -16px",
+              background: "rgba(0,0,0,0.12)",
+              borderRadius: 24,
+              filter: "blur(20px)",
+              zIndex: 0,
+            }}
+          />
+          <div
+            style={{
+              position: "relative",
+              zIndex: 1,
+              borderRadius: 20,
+              overflow: "hidden",
+              border: "1px solid rgba(0,0,0,0.06)",
+              background: "#fff",
+              transform: animating ? "translateY(12px) scale(0.98)" : "translateY(0) scale(1)",
+              opacity: animating ? 0 : 1,
+              transition: "transform 0.35s cubic-bezier(0.4,0,0.2,1), opacity 0.3s ease",
+            }}
+          >
+            <img
+              key={f.src}
+              src={f.src}
+              alt={f.label}
+              loading="lazy"
+              style={{ width: "100%", height: "auto", display: "block" }}
+            />
+          </div>
+        </div>
+
+        {/* Dots */}
+        <div style={{ display: "flex", justifyContent: "center", gap: 8 }}>
           {FEATURES.map((feat, i) => (
             <button
               key={feat.label}
               onClick={() => {
-                if (timerRef.current) clearInterval(timerRef.current);
-                goTo(i);
-                timerRef.current = setInterval(() => {
-                  setIdx((cur) => {
-                    const next = (cur + 1) % FEATURES.length;
-                    setFade(false);
-                    setTimeout(() => { setIdx(next); setFade(true); }, 220);
-                    return cur;
-                  });
-                }, INTERVAL);
+                advance(i);
+                startTimer();
               }}
               style={{
-                width: i === idx ? 24 : 8,
+                width: i === idx ? 28 : 8,
                 height: 8,
                 borderRadius: 4,
-                background: i === idx ? "rgb(10,171,240)" : "rgba(255,255,255,0.2)",
+                background: i === idx ? "#111" : "rgba(0,0,0,0.18)",
                 border: "none",
                 cursor: "pointer",
                 padding: 0,
@@ -112,110 +174,6 @@ export function AppPreviewSection() {
             />
           ))}
         </div>
-
-        {/* Headline */}
-        <div
-          style={{
-            opacity: fade ? 1 : 0,
-            transition: "opacity 0.22s ease",
-            marginBottom: 48,
-          }}
-        >
-          <p
-            style={{
-              margin: "0 0 12px",
-              fontSize: 13,
-              fontWeight: 500,
-              letterSpacing: "0.1em",
-              textTransform: "uppercase",
-              color: "rgb(10,171,240)",
-            }}
-          >
-            {f.label}
-          </p>
-          <h2
-            style={{
-              margin: 0,
-              fontSize: "clamp(44px, 8vw, 72px)",
-              fontWeight: 700,
-              lineHeight: 1.05,
-              letterSpacing: "-0.04em",
-              color: "#ffffff",
-            }}
-          >
-            {f.before}{" "}
-            <span
-              style={{
-                backgroundImage: "linear-gradient(90deg, rgb(10,171,240), rgb(143,102,255))",
-                WebkitBackgroundClip: "text",
-                backgroundClip: "text",
-                color: "transparent",
-              }}
-            >
-              {f.accent}
-            </span>
-          </h2>
-        </div>
-
-        {/* Media */}
-        <div
-          style={{
-            opacity: fade ? 1 : 0,
-            transition: "opacity 0.22s ease",
-            borderRadius: 20,
-            overflow: "hidden",
-            border: "1px solid rgba(255,255,255,0.08)",
-            background: "rgba(255,255,255,0.03)",
-            maxWidth: 680,
-            margin: "0 auto 48px",
-          }}
-        >
-          {f.kind === "img" ? (
-            <img
-              key={f.src}
-              src={f.src}
-              alt={f.label}
-              loading="lazy"
-              style={{ width: "100%", height: "auto", display: "block" }}
-            />
-          ) : (
-            <video
-              ref={videoRef}
-              key={f.src}
-              autoPlay
-              loop
-              muted
-              playsInline
-              style={{ width: "100%", height: "auto", display: "block" }}
-            >
-              <source src={f.src} type="video/mp4" />
-            </video>
-          )}
-        </div>
-
-        {/* CTA */}
-        <a
-          href="#trial"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 8,
-            height: 52,
-            padding: "0 28px",
-            background: "rgb(10,171,240)",
-            color: "#fff",
-            fontSize: 16,
-            fontWeight: 600,
-            letterSpacing: "-0.01em",
-            borderRadius: 14,
-            textDecoration: "none",
-          }}
-        >
-          Rejoindre TPLN
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <path d="M2.5 8h11M9.5 3.5L14 8l-4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        </a>
       </div>
     </section>
   );
