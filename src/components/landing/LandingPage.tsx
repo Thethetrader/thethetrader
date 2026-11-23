@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import "./landing-responsive.css";
 import { SiteHeader } from "./site-header";
 import { HeroSection } from "./hero-section";
-import { AppPreviewSection } from "./app-preview-section";
 import { EcosystemSection } from "./ecosystem-section";
 import { ProgramsSection } from "./programs-section";
 import { StaffSection } from "./staff-section";
@@ -51,7 +50,6 @@ export function LandingPage({ onOpenAuth }: { onOpenAuth?: () => void }) {
         <HeroSection onOpenAuth={onOpenAuth} />
         <ProblemSection />
 
-        <AppPreviewSection />
         <EcosystemSection />
         <ProgramsSection />
         <StaffSection />
