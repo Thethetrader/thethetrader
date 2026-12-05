@@ -551,22 +551,22 @@ export function EcosystemSection() {
               />
               <div
                 ref={(el) => { visualRefs.current[1] = el; }}
-                style={{ ...baseVisualStyle("coachings", "101%"), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: "48px 44px", overflow: "hidden" }}
+                style={{ ...baseVisualStyle("coachings", "101%"), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: "40px 44px", overflow: "hidden" }}
               >
-                <img src="/images/ecosystem/tpln-section2-1.webp" alt="TPLN" loading="lazy" style={{ width: "100%", maxHeight: 250, objectFit: "contain", borderRadius: 10, display: "block" }} />
-                <img src="/images/ecosystem/tpln-section2-2.webp" alt="TPLN" loading="lazy" style={{ width: "100%", maxHeight: 250, objectFit: "contain", borderRadius: 10, display: "block" }} />
+                <img src="/images/ecosystem/tpln-section2-1.webp" alt="TPLN" loading="lazy" style={{ width: "100%", maxHeight: 240, objectFit: "contain", borderRadius: 10, display: "block" }} />
+                <img src="/images/ecosystem/tpln-section2-2.webp" alt="TPLN" loading="lazy" style={{ width: "100%", maxHeight: 240, objectFit: "contain", borderRadius: 10, display: "block" }} />
               </div>
               <div
                 ref={(el) => { visualRefs.current[2] = el; }}
-                style={{ ...baseVisualStyle("indicator", "101%"), display: "flex", alignItems: "center", justifyContent: "center", padding: 32 }}
+                style={{ ...baseVisualStyle("indicator", "101%"), display: "flex", alignItems: "center", justifyContent: "center", padding: "40px 44px" }}
               >
                 <img src="/indicateur.png" alt="Indicateur TradingView TPLN" loading="lazy" style={{ width: "100%", height: "auto", borderRadius: 16, display: "block" }} />
               </div>
               <div
                 ref={(el) => { visualRefs.current[3] = el; }}
-                style={{ ...baseVisualStyle("community", "101%"), display: "flex", alignItems: "center", justifyContent: "center", padding: "48px 44px" }}
+                style={{ ...baseVisualStyle("community", "101%"), display: "flex", alignItems: "center", justifyContent: "center", padding: "40px 44px" }}
               >
-                <video autoPlay loop muted playsInline poster="/images/ecosystem/tpln-section3-poster.jpg" style={{ width: "100%", height: "auto", maxHeight: "80%", borderRadius: 14, display: "block", objectFit: "contain" }}>
+                <video autoPlay loop muted playsInline poster="/images/ecosystem/tpln-section3-poster.jpg" style={{ width: "100%", height: "auto", maxHeight: "100%", borderRadius: 14, display: "block", objectFit: "contain" }}>
                   <source src="/images/ecosystem/tpln-section3.mp4" type="video/mp4" />
                 </video>
               </div>
@@ -584,7 +584,7 @@ export function EcosystemSection() {
                   }}
                 >
                   {["tpln-section4-1.webp","tpln-section4-2.webp","tpln-section4-3.webp","tpln-section4-4.webp"].map((f) => (
-                    <div key={f} style={{ width: "25%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", padding: "44px 56px" }}>
+                    <div key={f} style={{ width: "25%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", padding: "40px 56px" }}>
                       <img
                         src={`/images/ecosystem/${f}`}
                         alt="App TPLN"
@@ -853,17 +853,17 @@ export function EcosystemSection() {
                     }}
                   >
                     {pillar === "coachings" ? (
-                      <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "4px 48px", width: "100%" }}>
-                        <img src="/images/ecosystem/tpln-section2-1.webp" alt="" loading="lazy" style={{ width: "100%", height: "auto", borderRadius: 10, display: "block" }} />
-                        <img src="/images/ecosystem/tpln-section2-2.webp" alt="" loading="lazy" style={{ width: "100%", height: "auto", borderRadius: 10, display: "block" }} />
+                      <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "16px 24px", width: "100%" }}>
+                        <img src="/images/ecosystem/tpln-section2-1.webp" alt="" loading="lazy" style={{ width: "100%", maxHeight: 160, objectFit: "contain", borderRadius: 10, display: "block" }} />
+                        <img src="/images/ecosystem/tpln-section2-2.webp" alt="" loading="lazy" style={{ width: "100%", maxHeight: 160, objectFit: "contain", borderRadius: 10, display: "block" }} />
                       </div>
                     ) : pillar === "indicator" ? (
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "12px 24px", width: "100%" }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "16px 24px", width: "100%" }}>
                         <img src="/indicateur.png" alt="Indicateur TradingView TPLN" loading="lazy" style={{ width: "100%", height: "auto", borderRadius: 14, display: "block" }} />
                       </div>
                     ) : pillar === "community" ? (
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "4px 16px", width: "100%" }}>
-                        <video autoPlay loop muted playsInline style={{ width: "100%", height: "auto", borderRadius: 10, display: "block" }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "16px 24px", width: "100%" }}>
+                        <video autoPlay loop muted playsInline poster="/images/ecosystem/tpln-section3-poster.jpg" style={{ width: "100%", height: "auto", borderRadius: 14, display: "block" }}>
                           <source src="/images/ecosystem/tpln-section3.mp4" type="video/mp4" />
                         </video>
                       </div>
