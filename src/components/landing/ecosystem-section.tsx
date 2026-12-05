@@ -845,7 +845,7 @@ export function EcosystemSection() {
                   <div
                     style={{
                       position: "relative",
-                      height: 380,
+                      height: (pillar === "indicator" || pillar === "community") ? "auto" : 380,
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
