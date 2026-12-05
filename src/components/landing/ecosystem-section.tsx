@@ -755,7 +755,7 @@ export function EcosystemSection() {
                       overflow: "hidden",
                     }}
                   >
-                    <div style={{ padding: "20px 0", display: "flex", flexDirection: "column", gap: 12, overflow: "hidden",
+                    <div style={{ padding: "16px 0", display: "flex", flexDirection: "column", gap: 12, overflow: "hidden",
                       WebkitMaskImage: "linear-gradient(to right, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%)",
                       maskImage: "linear-gradient(to right, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%)",
                     }}>
@@ -869,7 +869,7 @@ export function EcosystemSection() {
                       </div>
                     ) : (
                       <div style={{
-                        overflow: "hidden", width: "100%", padding: "12px 0",
+                        overflow: "hidden", width: "100%", padding: "16px 0",
                         WebkitMaskImage: "linear-gradient(to right, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%)",
                         maskImage: "linear-gradient(to right, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%)",
                       }}>
