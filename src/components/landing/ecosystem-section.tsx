@@ -857,6 +857,10 @@ export function EcosystemSection() {
                         <img src="/images/ecosystem/tpln-section2-1.webp" alt="" loading="lazy" style={{ width: "100%", height: "auto", borderRadius: 10, display: "block" }} />
                         <img src="/images/ecosystem/tpln-section2-2.webp" alt="" loading="lazy" style={{ width: "100%", height: "auto", borderRadius: 10, display: "block" }} />
                       </div>
+                    ) : pillar === "indicator" ? (
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "12px 24px", width: "100%" }}>
+                        <img src="/indicateur.png" alt="Indicateur TradingView TPLN" loading="lazy" style={{ width: "100%", height: "auto", borderRadius: 14, display: "block" }} />
+                      </div>
                     ) : pillar === "community" ? (
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "4px 16px", width: "100%" }}>
                         <video autoPlay loop muted playsInline style={{ width: "100%", height: "auto", borderRadius: 10, display: "block" }}>

@@ -77,7 +77,11 @@
 
   /* ---- Hero ---- */
   .hero-logo-block {
-    display: none !important;
+    display: flex !important;
+    padding-bottom: 8px !important;
+  }
+  .hero-logo-block img {
+    width: min(300px, 75vw) !important;
   }
   .hero {
     position: relative !important;
