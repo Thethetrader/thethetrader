@@ -120,7 +120,7 @@ export function HeroSection({ onOpenAuth }: { onOpenAuth?: () => void }) {
       </div>
 
       {/* TPLN logo — section level, sits on colorflow background without affecting content div layout */}
-      <div style={{ display: "flex", justifyContent: "center", position: "relative", zIndex: 3, paddingBottom: 0 }}>
+      <div className="hero-logo-block" style={{ display: "flex", justifyContent: "center", position: "relative", zIndex: 3, paddingBottom: 0 }}>
         <img
           src="/faviconsansfond.webp"
           alt="TPLN"
