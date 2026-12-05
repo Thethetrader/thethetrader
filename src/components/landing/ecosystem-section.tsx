@@ -566,7 +566,7 @@ export function EcosystemSection() {
                 ref={(el) => { visualRefs.current[3] = el; }}
                 style={{ ...baseVisualStyle("community", "101%"), display: "flex", alignItems: "center", justifyContent: "center", padding: "48px 44px" }}
               >
-                <video autoPlay loop muted playsInline style={{ width: "100%", height: "auto", maxHeight: "80%", borderRadius: 14, display: "block", objectFit: "contain" }}>
+                <video autoPlay loop muted playsInline poster="/images/ecosystem/tpln-section3-poster.jpg" style={{ width: "100%", height: "auto", maxHeight: "80%", borderRadius: 14, display: "block", objectFit: "contain" }}>
                   <source src="/images/ecosystem/tpln-section3.mp4" type="video/mp4" />
                 </video>
               </div>
