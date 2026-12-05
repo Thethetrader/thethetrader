@@ -558,9 +558,9 @@ export function EcosystemSection() {
               </div>
               <div
                 ref={(el) => { visualRefs.current[2] = el; }}
-                style={{ ...baseVisualStyle("indicator", "101%"), display: "flex", alignItems: "center", justifyContent: "center", padding: "40px 44px" }}
+                style={{ ...baseVisualStyle("indicator", "101%"), overflow: "hidden" }}
               >
-                <img src="/indicateur.png" alt="Indicateur TradingView TPLN" loading="lazy" style={{ width: "100%", height: "auto", borderRadius: 16, display: "block" }} />
+                <img src="/indicateur.png" alt="Indicateur TradingView TPLN" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top", display: "block" }} />
               </div>
               <div
                 ref={(el) => { visualRefs.current[3] = el; }}
@@ -858,9 +858,7 @@ export function EcosystemSection() {
                         <img src="/images/ecosystem/tpln-section2-2.webp" alt="" loading="lazy" style={{ width: "100%", maxHeight: 160, objectFit: "contain", borderRadius: 10, display: "block" }} />
                       </div>
                     ) : pillar === "indicator" ? (
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "16px 24px", width: "100%" }}>
-                        <img src="/indicateur.png" alt="Indicateur TradingView TPLN" loading="lazy" style={{ width: "100%", height: "auto", borderRadius: 14, display: "block" }} />
-                      </div>
+                      <img src="/indicateur.png" alt="Indicateur TradingView TPLN" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top", display: "block" }} />
                     ) : pillar === "community" ? (
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "16px 24px", width: "100%" }}>
                         <video autoPlay loop muted playsInline poster="/images/ecosystem/tpln-section3-poster.jpg" style={{ width: "100%", height: "auto", borderRadius: 14, display: "block" }}>
