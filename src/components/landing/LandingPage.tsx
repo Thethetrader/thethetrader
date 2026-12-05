@@ -37,21 +37,10 @@ export function LandingPage({ onOpenAuth }: { onOpenAuth?: () => void }) {
       }}
     >
       <SiteHeader onOpenAuth={onOpenAuth} />
-      {/* Logo between header and hero */}
-      <div className="landing-logo-wrapper" style={{ display: "flex", justifyContent: "center", paddingTop: 8, paddingBottom: 0, background: "#fff", position: "relative", zIndex: 0 }}>
-        <img
-          src="/faviconsansfond.webp"
-          alt="TPLN"
-          fetchPriority="high"
-          loading="eager"
-          style={{ width: "min(800px, 90vw)", height: "auto", objectFit: "contain" }}
-        />
-      </div>
       <main>
         <HeroSection onOpenAuth={onOpenAuth} />
         <ProblemSection />
 
-        <AppPreviewSection />
         <EcosystemSection />
         <ProgramsSection />
         <StaffSection />
@@ -77,7 +66,7 @@ export function LandingPage({ onOpenAuth }: { onOpenAuth?: () => void }) {
               Rejoins les traders qui ont arrêté d'improviser.
             </h2>
             <p style={{ margin: "12px 0 0", fontSize: 19, fontWeight: 400, lineHeight: "28.5px", letterSpacing: "-0.02em", color: "oklch(0.21 0.006 285.885)", maxWidth: 480 }}>
-              Méthode. Journal. Sessions live. Tout ce qu'il faut pour trader avec rigueur — dès aujourd'hui.
+              Méthode, indicateur TradingView, sessions live et journal de performance. Tout ce qu'il faut pour trader avec rigueur, dès aujourd'hui.
             </p>
             <div style={{ display: "flex", gap: 12, marginTop: 28, flexWrap: "wrap", justifyContent: "center" }}>
               <a href="#trial" style={{ display: "inline-flex", alignItems: "center", height: 48, padding: "0 24px", background: "#1a6b2a", color: "#fff", fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em", borderRadius: 12, textDecoration: "none", gap: 8 }}>

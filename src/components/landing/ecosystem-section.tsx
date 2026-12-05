@@ -7,11 +7,12 @@ import {
   SchoolIcon,
 } from "./icons";
 
-type Pillar = "learning" | "coachings" | "community" | "resources";
+type Pillar = "learning" | "coachings" | "indicator" | "community" | "resources";
 
 const PILLAR_BG: Record<Pillar, string> = {
   learning: "rgb(236, 246, 255)",
   coachings: "rgb(252, 236, 222)",
+  indicator: "rgb(232, 245, 232)",
   community: "rgb(246, 241, 253)",
   resources: "rgb(235, 252, 235)",
 };
@@ -23,22 +24,18 @@ const COPY: Record<
   learning: {
     badge: "Journal TPLN",
     Icon: (p) => <SchoolIcon {...p} />,
-    h3: <>Mesure ta performance réelle.</>,
+    h3: <>Ce que tu mesures,<br />tu peux l&apos;améliorer.</>,
     p: (
       <>
-        Il mesure la qualité de tes décisions, pas seulement le résultat.
+        Le Journal TPLN analyse la qualité de tes décisions, pas uniquement tes résultats.
         <br />
         <br />
-        <strong>Un amateur espère.</strong>
-        <br />
-        <strong>Un trader discipliné mesure.</strong>
+        Il identifie ce que tu répètes, ce que tu dois corriger, et ce qui génère réellement ta progression.
         <br />
         <br />
-        Ce que tu répètes.
+        <strong>Un trader discipliné ne gère pas ses émotions.</strong>
         <br />
-        Ce que tu dois corriger.
-        <br />
-        Ce qui te fait réellement progresser
+        <strong>Il gère ses données.</strong>
       </>
     ),
   },
@@ -56,63 +53,71 @@ const COPY: Record<
     ),
     p: (
       <>
-        TPLN repose sur un cadre simple à comprendre, mais précis dans son exécution.
+        TPLN repose sur un cadre simple à comprendre et rigoureux dans son exécution.
         <br />
         <br />
-        Pas d&apos;indicateurs inutiles.
-        <br />
-        Pas de complexité artificielle.
-        <br />
-        <br />
-        Un modèle structuré que tu peux appliquer avec constance.
+        Pas d&apos;indicateurs superflus. Pas de complexité artificielle.
+        Un protocole structuré, applicable avec constance sur n&apos;importe quel marché.
         <br />
         <br />
-        Tu comprends la logique.
+        Tu comprends chaque décision.
         <br />
-        Tu sais quoi valider.
+        Tu sais ce que tu valides.
         <br />
-        Tu sais quand exécuter.
+        Tu sais quand tu exécutes.
+      </>
+    ),
+  },
+  indicator: {
+    badge: "Indicateur TradingView",
+    Icon: (p) => <ConstructIcon {...p} />,
+    h3: <>L&apos;indicateur<br />qui trade avec toi.</>,
+    p: (
+      <>
+        L&apos;indicateur TPLN affiche directement sur le graphique tout ce dont tu as besoin : setup validé, niveau d&apos;entrée, stop-loss et objectif.
+        <br /><br />
+        Aucune interprétation. Aucune hésitation.
+        Le graphique parle. Tu exécutes.
+        <br /><br />
+        Une alerte en temps réel sur TradingView te prévient dès qu&apos;une opportunité se forme, même si tu n&apos;es pas devant l&apos;écran.
       </>
     ),
   },
   community: {
     badge: "Sessions Live",
     Icon: (p) => <ChatBubbleIcon {...p} />,
-    h3: <>Exécution quotidienne en direct. TPLN</>,
+    h3: <>Voir le modèle<br />en action change tout.</>,
     p: (
       <>
-        Voir le modèle appliqué change tout.
+        Chaque opportunité est analysée et exécutée en direct, avec le raisonnement complet derrière chaque décision.
         <br />
         <br />
-        Sessions live 5 jours par semaine.
+        5 sessions live par semaine.
         <br />
-        Opportunités détaillées en temps réel.
+        Opportunités validées et expliquées en temps réel.
         <br />
-        Notification immédiate via l&apos;application.
+        Notification instantanée via l&apos;application.
         <br />
-        Transparence totale grâce au journal des performances partagées.
+        Performances partagées en toute transparence.
       </>
     ),
   },
   resources: {
     badge: "Application",
     Icon: (p) => <ConstructIcon {...p} />,
-    h3: <>Application mobile TPLN</>,
+    h3: <>Tout ce qu&apos;il faut.<br />En un seul endroit.</>,
     p: (
       <>
-        L&apos;application TPLN centralise tout.
+        L&apos;application TPLN centralise l&apos;ensemble de ton environnement de trading : exécution live, journal de performance, historique des sessions et suivi de progression.
         <br />
-        Exécution, live, journal, historique.
         <br />
-        Un seul environnement.
-        <br />
-        Sans dispersion.
+        Un accès unique. Zéro dispersion.
       </>
     ),
   },
 };
 
-const PILLARS: Pillar[] = ["learning", "coachings", "community", "resources"];
+const PILLARS: Pillar[] = ["learning", "coachings", "indicator", "community", "resources"];
 
 const LEARNING_TILES: { src: string; kind: "img" | "video"; poster?: string }[] = [
   { src: "/images/hero/hero-tpln-1.webp", kind: "img" },
@@ -296,51 +301,13 @@ const JOURNAL_ICONS: Record<string, React.ReactNode> = {
   ),
 };
 
-function JournalTile({ icon, title, desc }: { icon: string; title: string; desc: string }) {
+function JournalTile({ title, desc }: { icon: string; title: string; desc: string }) {
   return (
-    <div
-      style={{
-        padding: 14,
-        borderRadius: 12,
-        border: "1px solid oklch(0.92 0.004 286.32)",
-        background: "oklch(0.98 0 0)",
-        display: "flex",
-        flexDirection: "column",
-        gap: 8,
-      }}
-    >
-      <div
-        style={{
-          width: 32,
-          height: 32,
-          borderRadius: 8,
-          background: "oklch(0.95 0.02 260)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          color: "oklch(0.5 0.15 260)",
-        }}
-      >
-        {JOURNAL_ICONS[icon]}
-      </div>
-      <div
-        style={{
-          fontSize: 13,
-          fontWeight: 600,
-          lineHeight: "17px",
-          color: "oklch(0.141 0.005 285.823)",
-        }}
-      >
+    <div style={{ display: "flex", flexDirection: "column", gap: 3, paddingBottom: 14, borderBottom: "1px solid oklch(0.93 0.004 286.32)" }}>
+      <div style={{ fontSize: 14, fontWeight: 600, color: "oklch(0.141 0.005 285.823)", lineHeight: "20px", letterSpacing: "-0.01em" }}>
         {title}
       </div>
-      <div
-        style={{
-          fontSize: 12,
-          fontWeight: 400,
-          lineHeight: "16px",
-          color: "oklch(0.552 0.016 285.938)",
-        }}
-      >
+      <div style={{ fontSize: 13, fontWeight: 400, color: "oklch(0.552 0.016 285.938)", lineHeight: "18px" }}>
         {desc}
       </div>
     </div>
@@ -460,6 +427,12 @@ export function EcosystemSection() {
   const copyRefs = useRef<Array<HTMLDivElement | null>>([]);
   const visualRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [lightbox, setLightbox] = useState<{ src: string; kind: "img" | "video" } | null>(null);
+  const [resourceIdx, setResourceIdx] = useState(0);
+
+  useEffect(() => {
+    const t = setInterval(() => setResourceIdx(i => (i + 1) % 4), 3200);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     let raf = 0;
@@ -578,26 +551,49 @@ export function EcosystemSection() {
               />
               <div
                 ref={(el) => { visualRefs.current[1] = el; }}
-                style={{ ...baseVisualStyle("coachings", "101%"), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: 32, overflow: "hidden" }}
+                style={{ ...baseVisualStyle("coachings", "101%"), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: "48px 44px", overflow: "hidden" }}
               >
-                <img src="/images/ecosystem/tpln-section2-1.webp" alt="TPLN" loading="lazy" style={{ width: "100%", height: "auto", borderRadius: 10, display: "block" }} />
-                <img src="/images/ecosystem/tpln-section2-2.webp" alt="TPLN" loading="lazy" style={{ width: "100%", height: "auto", borderRadius: 10, display: "block" }} />
+                <img src="/images/ecosystem/tpln-section2-1.webp" alt="TPLN" loading="lazy" style={{ width: "100%", maxHeight: 250, objectFit: "contain", borderRadius: 10, display: "block" }} />
+                <img src="/images/ecosystem/tpln-section2-2.webp" alt="TPLN" loading="lazy" style={{ width: "100%", maxHeight: 250, objectFit: "contain", borderRadius: 10, display: "block" }} />
               </div>
               <div
                 ref={(el) => { visualRefs.current[2] = el; }}
-                style={{ ...baseVisualStyle("community", "101%"), display: "flex", alignItems: "center", justifyContent: "center", padding: 32 }}
+                style={{ ...baseVisualStyle("indicator", "101%"), display: "flex", alignItems: "center", justifyContent: "center", padding: 32 }}
               >
-                <video autoPlay loop muted playsInline style={{ width: "100%", height: "auto", borderRadius: 10, display: "block" }}>
+                <img src="/indicateur.png" alt="Indicateur TradingView TPLN" loading="lazy" style={{ width: "100%", height: "auto", borderRadius: 16, display: "block" }} />
+              </div>
+              <div
+                ref={(el) => { visualRefs.current[3] = el; }}
+                style={{ ...baseVisualStyle("community", "101%"), display: "flex", alignItems: "center", justifyContent: "center", padding: "48px 44px" }}
+              >
+                <video autoPlay loop muted playsInline style={{ width: "100%", height: "auto", maxHeight: "80%", borderRadius: 14, display: "block", objectFit: "contain" }}>
                   <source src="/images/ecosystem/tpln-section3.mp4" type="video/mp4" />
                 </video>
               </div>
               <div
-                ref={(el) => { visualRefs.current[3] = el; }}
-                style={{ ...baseVisualStyle("resources", "101%"), display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, padding: 32, alignContent: "center", justifyItems: "center" }}
+                ref={(el) => { visualRefs.current[4] = el; }}
+                style={{ ...baseVisualStyle("resources", "101%"), overflow: "hidden" }}
               >
-                {["tpln-section4-1.webp","tpln-section4-2.webp","tpln-section4-3.webp","tpln-section4-4.webp"].map((f) => (
-                  <img key={f} src={`/images/ecosystem/${f}`} alt="App TPLN" loading="lazy" style={{ width: "100%", maxWidth: 220, height: "auto", borderRadius: 10, display: "block" }} />
-                ))}
+                <div
+                  style={{
+                    display: "flex",
+                    width: "400%",
+                    height: "100%",
+                    transform: `translateX(-${resourceIdx * 25}%)`,
+                    transition: "transform 0.55s cubic-bezier(0.4, 0, 0.2, 1)",
+                  }}
+                >
+                  {["tpln-section4-1.webp","tpln-section4-2.webp","tpln-section4-3.webp","tpln-section4-4.webp"].map((f) => (
+                    <div key={f} style={{ width: "25%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", padding: "44px 56px" }}>
+                      <img
+                        src={`/images/ecosystem/${f}`}
+                        alt="App TPLN"
+                        loading="lazy"
+                        style={{ width: "100%", maxWidth: 220, height: "auto", maxHeight: "90%", objectFit: "contain", borderRadius: 14, display: "block", boxShadow: "0 8px 32px rgba(0,0,0,0.22)" }}
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
               </div>
             </div>
@@ -668,14 +664,7 @@ export function EcosystemSection() {
                     {p}
                   </p>
                   {pillar === "learning" && (
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(2, 1fr)",
-                        gap: 12,
-                        marginTop: 32,
-                      }}
-                    >
+                    <div style={{ marginTop: 28, display: "flex", flexDirection: "column", gap: 14 }}>
                       {JOURNAL_TILES.map((t) => (
                         <JournalTile key={t.title} {...t} />
                       ))}

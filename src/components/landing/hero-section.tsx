@@ -12,8 +12,6 @@ const GRID_ROWS = 6;
 const GRID_COLS = 10;
 const CELL_COUNT = GRID_ROWS * GRID_COLS;
 
-const COLORFLOW_SRC =
-  "https://colorflow.ls.graphics/embed.html#eyJjb2xvcnMiOlsiI0ZGRkZGRiIsIiNGOEY4RjgiLCIjRkNGQ0ZDIiwiI0YwRjBGMCJdLCJzcGVlZCI6MC41LCJob3Jpem9udGFsUHJlc3N1cmUiOjMsInZlcnRpY2FsUHJlc3N1cmUiOjMsIndhdmVGcmVxdWVuY3lYIjozLCJ3YXZlRnJlcXVlbmN5WSI6MywiaGlnaGxpZ2h0cyI6NSwiYW1wbGl0dWRlIjoxLCJzaGFkb3dzIjo1LCJuaXR0cyI6MX0=";
 
 export function HeroSection({ onOpenAuth }: { onOpenAuth?: () => void }) {
   const [activeIdx, setActiveIdx] = useState(0);
@@ -101,30 +99,35 @@ export function HeroSection({ onOpenAuth }: { onOpenAuth?: () => void }) {
         </div>
       </div>
 
-      {/* Colorflow animated gradient background — chargé après hydratation */}
+      {/* Animated gradient background */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 overflow-hidden"
-        style={{ zIndex: -1, clipPath: "inset(0)" }}
+        className="absolute inset-0"
+        style={{
+          zIndex: -1,
+          background: "linear-gradient(-45deg, #ffffff, #f4f4f4, #fafafa, #efefef, #f8f8f8, #ffffff)",
+          backgroundSize: "400% 400%",
+          animation: "heroSoftGradient 12s ease infinite",
+        }}
       >
-        <div
-          className="w-full h-full"
-          style={{ minHeight: "100%", aspectRatio: "16 / 9", background: "rgb(252, 252, 252)" }}
-        >
-          {typeof window !== "undefined" && (
-            <iframe
-              src={COLORFLOW_SRC}
-              title="hero background"
-              width={800}
-              height={600}
-              frameBorder={0}
-              referrerPolicy="no-referrer"
-              sandbox="allow-scripts"
-              loading="lazy"
-              style={{ width: "100%", height: "100%", border: 0, display: "block" }}
-            />
-          )}
-        </div>
+        <style>{`
+          @keyframes heroSoftGradient {
+            0%   { background-position: 0% 50%; }
+            50%  { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+          }
+        `}</style>
+      </div>
+
+      {/* TPLN logo — section level, sits on colorflow background without affecting content div layout */}
+      <div style={{ display: "flex", justifyContent: "center", position: "relative", zIndex: 3, paddingBottom: 0 }}>
+        <img
+          src="/faviconsansfond.webp"
+          alt="TPLN"
+          fetchPriority="high"
+          loading="eager"
+          style={{ width: "min(800px, 90vw)", height: "auto", objectFit: "contain" }}
+        />
       </div>
 
       <div
@@ -273,8 +276,8 @@ export function HeroSection({ onOpenAuth }: { onOpenAuth?: () => void }) {
               textAlign: "center",
             }}
           >
-            Méthode. Journal. Sessions live. <span style={{ whiteSpace: "nowrap" }}>Application mobile.</span><br />
-            Un écosystème ultra-complet pour trader avec structure et mesurer chaque progrès.
+            Méthode. Indicateur. Sessions live. <span style={{ whiteSpace: "nowrap" }}>Journal de trading.</span><br />
+            Un écosystème complet pour trader avec structure, précision et constance.
           </p>
 
           <div className="flex" style={{ gap: 16 }}>

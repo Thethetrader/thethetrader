@@ -19,7 +19,7 @@ export function StaffSection() {
               margin: 0,
             }}
           >
-            Formez-vous auprès de votre{" "}
+            Une méthode construite par un{" "}
             <span
               style={{
                 backgroundImage:
@@ -29,7 +29,7 @@ export function StaffSection() {
                 color: "transparent",
               }}
             >
-              expert
+              praticien
             </span>
           </h2>
           <p
@@ -45,7 +45,7 @@ export function StaffSection() {
               margin: 0,
             }}
           >
-            Trader depuis 3 ans, je simplifie les sujets complexes et je vous accompagne pour vous aider à réussir.
+            Trader depuis 3 ans, TheTheTrader a conçu TPLN pour répondre à un problème concret : trader avec rigueur, sans complexité inutile.
           </p>
         </div>
 
@@ -115,19 +115,13 @@ export function StaffSection() {
               }}
             >
               <p style={{ margin: 0 }}>
-                Trader depuis 3 ans. Des milliers d&apos;heures d&apos;écran.
+                Trader depuis 3 ans, des milliers d&apos;heures d&apos;écran, j&apos;ai testé les indicateurs, les stratégies miracles, les systèmes complexes.
               </p>
               <p style={{ margin: 0 }}>
-                J&apos;ai testé les indicateurs. Les stratégies miracles. Les systèmes compliqués.
-              </p>
-              <p style={{ margin: 0 }}>
-                Rien ne fonctionne durablement sans structure.
-              </p>
-              <p style={{ margin: 0 }}>
-                TPLN n&apos;est pas né d&apos;une promesse. Il est né d&apos;un constat : la constance vient du cadre.
+                Rien ne fonctionne durablement sans structure. TPLN est né de ce constat : la constance vient du cadre, pas du talent.
               </p>
               <p style={{ margin: 0, fontWeight: 600, color: "oklch(0.141 0.005 285.823)" }}>
-                Aujourd&apos;hui je partage :
+                Ce que je partage aujourd&apos;hui :
               </p>
               <ul
                 style={{
@@ -140,10 +134,10 @@ export function StaffSection() {
                 }}
               >
                 {[
-                  "Une méthode claire",
-                  "Une exécution expliquée",
-                  "Un environnement structuré",
-                  "Un suivi réel de performance",
+                  "Une méthode structurée et reproductible",
+                  "Une exécution expliquée en temps réel",
+                  "Un environnement complet et organisé",
+                  "Un suivi de performance objectif et chiffré",
                 ].map((item) => (
                   <li
                     key={item}
@@ -169,7 +163,7 @@ export function StaffSection() {
                 ))}
               </ul>
               <p style={{ margin: 0, marginTop: 8 }}>
-                Pas de marketing agressif. Pas de promesses irréalistes. Uniquement du travail structuré.
+                Une approche exigeante, sans raccourcis. Uniquement du travail structuré et des résultats mesurables.
               </p>
             </div>
 

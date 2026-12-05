@@ -113,7 +113,7 @@ export function TrialSection() {
                 margin: "12px 0 0",
               }}
             >
-              Teste la méthode TPLN sans engagement et commence à trader avec structure.
+              Accède à la méthode, à l&apos;indicateur TradingView et au journal de trading. Sans engagement.
             </p>
 
             {step === "success" ? (

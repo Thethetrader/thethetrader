@@ -48,8 +48,8 @@ export function SiteHeader({ onOpenAuth }: { onOpenAuth?: () => void }) {
         >
           <ul className="mx-auto flex h-full max-w-[1080px] items-center px-5">
             <li className="flex h-9 items-center pr-3">
-              <a href="/" className="flex items-center" aria-label="Alti Trading — Accueil" style={{ background: "#ffffff", padding: "4px 8px", borderRadius: "6px", display: "flex", alignItems: "center", justifyContent: "center", maxWidth: "100%", maxHeight: "100%" }}>
-                <img src="/TPLNFAVICONFINAL.png" alt="Alti Trading" width={96} height={96} style={{ display: "block", maxWidth: "48px", maxHeight: "48px" }} />
+              <a href="/" className="flex items-center" aria-label="TPLN — Accueil" style={{ background: "#ffffff", padding: "4px 8px", borderRadius: "6px", display: "flex", alignItems: "center", justifyContent: "center", maxWidth: "100%", maxHeight: "100%" }}>
+                <img src="/TPLNFAVICONFINAL.png" alt="TPLN" width={96} height={96} style={{ display: "block", maxWidth: "48px", maxHeight: "48px" }} />
               </a>
             </li>
 

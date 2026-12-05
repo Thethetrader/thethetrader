@@ -3857,7 +3857,7 @@ export default function TradingPlatformShell() {
 
   // Scroll automatique vers le bas quand de nouveaux messages arrivent ou quand on change de canal
   useEffect(() => {
-    if (['calendrier', 'trading-journal', 'tpln-model', 'check-trade'].includes(selectedChannel.id)) return;
+    if (['calendrier', 'trading-journal', 'tpln-model', 'check-trade', 'indicateur'].includes(selectedChannel.id)) return;
     const el = messagesContainerRef.current;
     if (!el) return;
     // Scroll immédiat + après rendu
@@ -4789,6 +4789,97 @@ export default function TradingPlatformShell() {
       return (
         <div className="bg-gray-900 text-white p-2 md:p-4 h-full overflow-y-auto" style={{ paddingTop: '72px' }}>
           <CheckTradeChecklist />
+        </div>
+      );
+    }
+
+    if (selectedChannel.id === 'indicateur') {
+      const hasIndicatorAccess = isAdmin || userPlan === 'basic' || userPlan === 'premium';
+      return (
+        <div className="bg-gray-900 text-white h-full overflow-y-auto" style={{ paddingTop: '72px' }}>
+          <div className="max-w-2xl mx-auto px-6 py-8">
+            {/* Header */}
+            <div className="mb-8">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium mb-4" style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.3)', color: '#93c5fd' }}>
+                📊 TradingView
+              </div>
+              <h1 className="text-3xl font-bold text-white mb-3">Indicateur TPLN</h1>
+              <p className="text-gray-400 text-base leading-relaxed">
+                L&apos;indicateur affiche directement sur le graphique les setups validés, les niveaux d&apos;entrée, stop-loss et objectif. Une alerte en temps réel te prévient dès qu&apos;une opportunité se forme.
+              </p>
+            </div>
+
+            {/* Preview image */}
+            <div className="mb-8 rounded-2xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
+              <img
+                src="/indicateur.png"
+                alt="Indicateur TPLN sur TradingView"
+                style={{ width: '100%', height: 'auto', display: 'block', filter: hasIndicatorAccess ? 'none' : 'blur(6px) brightness(0.5)' }}
+              />
+            </div>
+
+            {hasIndicatorAccess ? (
+              <>
+                {/* Steps */}
+                <div className="space-y-3 mb-8">
+                  {[
+                    { n: '1', title: 'Ouvre TradingView', desc: 'Va sur tradingview.com et connecte-toi à ton compte.' },
+                    { n: '2', title: 'Accède à l\'indicateur', desc: 'Clique sur le bouton ci-dessous pour accéder à l\'indicateur TPLN dans la bibliothèque.' },
+                    { n: '3', title: 'Ajoute au graphique', desc: 'Clique sur "Ajouter au graphique" pour l\'activer sur n\'importe quel instrument.' },
+                    { n: '4', title: 'Configure les alertes', desc: 'Dans les paramètres de l\'indicateur, active les alertes pour être notifié dès qu\'un setup apparaît.' },
+                  ].map(step => (
+                    <div key={step.n} className="flex gap-4 p-4 rounded-xl" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                      <div className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-white font-bold text-xs" style={{ background: '#3b82f6' }}>
+                        {step.n}
+                      </div>
+                      <div>
+                        <div className="font-semibold text-white text-sm">{step.title}</div>
+                        <div className="text-gray-400 text-sm mt-0.5">{step.desc}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* CTA */}
+                <a
+                  href="https://www.tradingview.com/Pine-script-docs/en/v5/Introduction.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-2 w-full py-3 rounded-xl font-semibold text-white transition-colors"
+                  style={{ background: '#3b82f6' }}
+                  onMouseEnter={e => (e.currentTarget.style.background = '#2563eb')}
+                  onMouseLeave={e => (e.currentTarget.style.background = '#3b82f6')}
+                >
+                  Accéder à l&apos;indicateur sur TradingView
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                </a>
+
+                <div className="mt-5 p-4 rounded-xl text-sm text-gray-400" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}>
+                  L&apos;accès est inclus dans ton abonnement. Pour toute question, contacte le support via l&apos;onglet Support.
+                </div>
+              </>
+            ) : (
+              /* Locked — journal/trial plan */
+              <div className="rounded-2xl p-8 text-center" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                <div className="text-4xl mb-4">🔒</div>
+                <h2 className="text-xl font-bold text-white mb-2">Accès non inclus dans ton abonnement</h2>
+                <p className="text-gray-400 mb-6 text-sm leading-relaxed">
+                  L&apos;indicateur TradingView TPLN est inclus dans les formules <strong className="text-white">Méthode TPLN</strong> et <strong className="text-white">Environnement Complet</strong>.<br />
+                  Passe à la formule supérieure pour y accéder.
+                </p>
+                <button
+                  onClick={() => { window.location.href = '/#pricing'; }}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white transition-colors"
+                  style={{ background: '#3b82f6' }}
+                  onMouseEnter={e => (e.currentTarget.style.background = '#2563eb')}
+                  onMouseLeave={e => (e.currentTarget.style.background = '#3b82f6')}
+                >
+                  Voir les formules
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       );
     }
@@ -5899,6 +5990,15 @@ export default function TradingPlatformShell() {
                   <button onClick={() => { handleChannelChange('journal', 'journal'); setActiveJournalButton('tpln'); }} className={`w-full text-left px-3 py-2 rounded text-sm ${selectedChannel.id === 'journal' && activeJournalButton === 'tpln' ? 'bg-gray-700 text-white' : selectedChannel.id === 'tpln-model' ? 'text-gray-300 hover:text-white hover:bg-gray-700' : 'text-gray-400 hover:text-white hover:bg-gray-700'}`}>📓 TPLN model</button>
                 </>
               )}
+              <button
+                onClick={() => handleChannelChange('indicateur', 'indicateur')}
+                className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 ${selectedChannel.id === 'indicateur' ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'}`}
+              >
+                📊 Indicateur TradingView
+                {(!isAdmin && userPlan !== 'basic' && userPlan !== 'premium') && (
+                  <span className="ml-auto text-xs text-gray-500">🔒</span>
+                )}
+              </button>
               {channels.find(c => c.id === 'check-trade') && (
                 <button onClick={() => handleChannelChange('check-trade', 'check-trade')} className={`w-full text-left px-3 py-2 rounded text-sm ${selectedChannel.id === 'check-trade' ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'}`}>✅ Check Trade</button>
               )}
@@ -6297,6 +6397,25 @@ export default function TradingPlatformShell() {
                       </button>
                     </>
                   )}
+
+                  <button
+                    onClick={() => {
+                      handleChannelChange('indicateur', 'indicateur');
+                      setMobileView('content');
+                    }}
+                    className={`w-full text-left px-4 py-3 rounded-lg transition-colors ${selectedChannel.id === 'indicateur' && mobileView === 'content' ? 'bg-gray-600' : 'bg-gray-700 hover:bg-gray-600'}`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="text-lg">📊</span>
+                      <div className="flex-1">
+                        <p className="font-semibold text-white">Indicateur TradingView</p>
+                        <p className="text-sm text-gray-400">Setups + alertes en temps réel</p>
+                      </div>
+                      {(!isAdmin && userPlan !== 'basic' && userPlan !== 'premium') && (
+                        <span className="text-gray-500 text-sm">🔒</span>
+                      )}
+                    </div>
+                  </button>
 
                   {channels.find(c => c.id === 'check-trade') && (
                     <button

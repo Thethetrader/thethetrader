@@ -30,6 +30,7 @@ export const CHANNELS = {
   JOURNAL_SIGNAUX: 'calendrier',
   JOURNAL_PERSO: 'journal',
   TPLN_MODEL: 'tpln-model',
+  INDICATOR: 'indicateur',
   LIVESTREAM: 'video',
   LIVESTREAM_PREMIUM: 'livestream-premium',
   SUPPORT: 'support',
@@ -63,6 +64,7 @@ export const SUBSCRIPTION_PLANS: Record<PlanType, SubscriptionPlan> = {
       CHANNELS.TRADING_JOURNAL,
       CHANNELS.JOURNAL_SIGNAUX,
       CHANNELS.JOURNAL_PERSO,
+      CHANNELS.INDICATOR,
     ],
   },
   // Formule journal — journal perso seulement, pas de live, pas de formation
@@ -94,6 +96,7 @@ export const SUBSCRIPTION_PLANS: Record<PlanType, SubscriptionPlan> = {
       CHANNELS.JOURNAL_SIGNAUX,
       CHANNELS.JOURNAL_PERSO,
       CHANNELS.TPLN_MODEL,
+      CHANNELS.INDICATOR,
       CHANNELS.LIVESTREAM,
       CHANNELS.LIVESTREAM_PREMIUM,
       CHANNELS.SUPPORT,

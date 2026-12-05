@@ -20,7 +20,7 @@ const REVIEWS: Review[] = [
     name: "Sarah B.",
     stars: 5,
     body:
-      "J'avais essayé plusieurs formations avant TPLN. Aucune ne montrait l'exécution réelle. Ici, chaque trade est expliqué en direct, avec le raisonnement derrière. Le journal multi-comptes est un vrai outil pro. Et l'accès direct au fondateur fait vraiment la différence — les réponses sont rapides et concrètes.",
+      "J'avais essayé plusieurs formations avant TPLN. Aucune ne montrait l'exécution réelle. Ici, chaque trade est expliqué en direct, avec le raisonnement derrière. Le journal multi-comptes est un vrai outil professionnel. L'accès direct au fondateur fait vraiment la différence : les réponses sont rapides et concrètes.",
   },
   {
     initials: "KD",
@@ -48,7 +48,7 @@ const REVIEWS: Review[] = [
     name: "Alexia C.",
     stars: 5,
     body:
-      "Grâce au Journal Pro TPLN j'ai arrêté de me mentir sur mes résultats. Les données sont là, claires, sans filtre. Comptes illimités, analyse poussée — en 2 mois j'ai identifié mes patterns perdants et commencé à vraiment progresser. Je recommande à tous les traders qui veulent se voir évoluer.",
+      "Grâce au Journal Pro TPLN j'ai arrêté de me mentir sur mes résultats. Les données sont là, claires, sans filtre. Comptes illimités, analyse poussée : en 2 mois j'ai identifié mes patterns perdants et commencé à vraiment progresser. Je le recommande à tout trader qui veut mesurer sa progression.",
   },
 ];
 
@@ -267,7 +267,7 @@ export function ReviewsSection() {
               margin: 0,
             }}
           >
-            Comme eux, rejoins la communauté TPLN et commence à trader avec méthode, structure et discipline.
+            Rejoins la communauté TPLN et trade avec méthode, indicateur et rigueur.
           </p>
         </div>
 
