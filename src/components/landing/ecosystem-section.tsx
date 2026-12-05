@@ -558,13 +558,13 @@ export function EcosystemSection() {
               </div>
               <div
                 ref={(el) => { visualRefs.current[2] = el; }}
-                style={{ ...baseVisualStyle("indicator", "101%"), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", padding: "40px 44px", overflow: "hidden" }}
+                style={{ ...baseVisualStyle("indicator", "101%"), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 44px", overflow: "hidden" }}
               >
                 <img src="/indicateur.png" alt="Indicateur TradingView TPLN" loading="lazy" style={{ width: "100%", height: "auto", borderRadius: 14, display: "block" }} />
               </div>
               <div
                 ref={(el) => { visualRefs.current[3] = el; }}
-                style={{ ...baseVisualStyle("community", "101%"), display: "flex", alignItems: "center", justifyContent: "flex-start", padding: "40px 44px" }}
+                style={{ ...baseVisualStyle("community", "101%"), display: "flex", alignItems: "center", justifyContent: "center", padding: "40px 44px" }}
               >
                 <video autoPlay loop muted playsInline poster="/images/ecosystem/tpln-section3-poster.jpg" style={{ width: "100%", height: "auto", borderRadius: 14, display: "block" }}>
                   <source src="/images/ecosystem/tpln-section3.mp4" type="video/mp4" />
@@ -858,11 +858,11 @@ export function EcosystemSection() {
                         <img src="/images/ecosystem/tpln-section2-2.webp" alt="" loading="lazy" style={{ width: "100%", maxHeight: 160, objectFit: "contain", borderRadius: 10, display: "block" }} />
                       </div>
                     ) : pillar === "indicator" ? (
-                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", padding: "16px 24px", width: "100%" }}>
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "16px 24px", width: "100%" }}>
                         <img src="/indicateur.png" alt="Indicateur TradingView TPLN" loading="lazy" style={{ width: "100%", height: "auto", borderRadius: 14, display: "block" }} />
                       </div>
                     ) : pillar === "community" ? (
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-start", padding: "16px 24px", width: "100%" }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "16px 24px", width: "100%" }}>
                         <video autoPlay loop muted playsInline poster="/images/ecosystem/tpln-section3-poster.jpg" style={{ width: "100%", height: "auto", borderRadius: 14, display: "block" }}>
                           <source src="/images/ecosystem/tpln-section3.mp4" type="video/mp4" />
                         </video>
