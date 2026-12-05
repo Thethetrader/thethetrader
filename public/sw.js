@@ -1,7 +1,7 @@
 // Service Worker pour Tradingpourlesnuls PWA
 // Gère les notifications push en arrière-plan
 
-const CACHE_NAME = 'thethetrader-v15';
+const CACHE_NAME = 'thethetrader-v16';
 const urlsToCache = [
   '/FAVICON.png',
   '/manifest.json'
