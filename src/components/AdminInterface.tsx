@@ -3213,6 +3213,92 @@ const dailyPnLChartData = useMemo(
     console.log('✅ Scroll to bottom admin completed');
   };
 
+  const [seedLoading, setSeedLoading] = useState(false);
+  const handleSeedDemo = async () => {
+    if (!confirm('Insérer des données fictives pour les screenshots ?')) return;
+    setSeedLoading(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { alert('Non connecté'); setSeedLoading(false); return; }
+      const uid = user.id;
+      const rand = (a: any[]) => a[Math.floor(Math.random()*a.length)];
+      const randf = (min: number, max: number, dec=2) => parseFloat((Math.random()*(max-min)+min).toFixed(dec));
+      const dAgo = (n: number) => { const d=new Date(); d.setDate(d.getDate()-n); return d; };
+
+      // 1. Comptes
+      const accounts = [
+        { user_id:uid, account_name:'Compte Principal', is_default:true,  initial_balance:10000, current_balance:11380, minimum_balance:8000 },
+        { user_id:uid, account_name:'Prop FTMO',        is_default:false, initial_balance:50000, current_balance:52140, minimum_balance:45000 },
+        { user_id:uid, account_name:'Paper Trading',    is_default:false, initial_balance:25000, current_balance:26750, minimum_balance:0 },
+      ];
+      await supabase.from('user_accounts').insert(accounts);
+
+      // 2. Trades
+      const lossR = ['Stop mal placé','Entrée prématurée','Contre-tendance','News imprévu','Mauvaise gestion'];
+      const notesW = ['Setup propre, exécution parfaite.','Bon RR, respecté le plan.','Discipline payante.','Entry exacte sur le niveau.'];
+      const notesL = ['Sorti trop tôt, pas respecté le TP.','Entrée prématurée, signal pas confirmé.','News inattendue contre ma position.'];
+      const sessions = ['London','New York','London','New York','Pre-Market'];
+      const accs = ['Compte Principal','Compte Principal','Prop FTMO','Prop FTMO','Paper Trading'];
+      const trades = Array.from({length:70},(_,i)=>{
+        const daysAgo = Math.floor(Math.random()*90);
+        const d = dAgo(daysAgo); if(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()-1);
+        const account = rand(accs);
+        const symPool = account==='Compte Principal'?['NQ','NQ','ES','GC']:account==='Prop FTMO'?['NQ','ES','YM']:['BTC','ETH','NQ'];
+        const symbol = rand(symPool);
+        const type = Math.random()>0.5?'LONG':'SHORT';
+        const roll = Math.random(); const status = roll<0.58?'WIN':roll<0.65?'BREAKEVEN':'LOSS';
+        const base = ({NQ:21000,ES:5900,GC:2500,YM:44000,BTC:97000,ETH:3600} as any)[symbol]||1000;
+        const entry = randf(base*0.998,base*1.002,0);
+        const mv = status==='WIN'?randf(0.001,0.004):status==='LOSS'?-randf(0.001,0.003):0;
+        const exit = parseFloat((entry*(1+(type==='LONG'?mv:-mv))).toFixed(0));
+        const sl = type==='LONG'?parseFloat((entry*0.9985).toFixed(0)):parseFloat((entry*1.0015).toFixed(0));
+        const scale = account==='Prop FTMO'?5:account==='Paper Trading'?2.5:1;
+        const pnl = status==='WIN'?randf(80,420)*scale:status==='LOSS'?-randf(50,200)*scale:randf(-15,15);
+        const hh=String(Math.floor(Math.random()*8)+8).padStart(2,'0'), mm=String(Math.floor(Math.random()*60)).padStart(2,'0');
+        return { user_id:uid, date:d.toISOString().slice(0,10), symbol, type, entry, exit, stop_loss:sl, pnl:parseFloat(pnl.toFixed(2)), status:status==='BE'?'BREAKEVEN':status, loss_reason:status==='LOSS'?rand(lossR):null, loss_reasons:status==='LOSS'?JSON.stringify([rand(lossR)]):null, notes:status==='WIN'?rand(notesW):status==='LOSS'?rand(notesL):null, timestamp:`${hh}:${mm}`, account, session:rand(sessions) };
+      });
+      for(let i=0;i<trades.length;i+=20) await supabase.from('personal_trades').insert(trades.slice(i,i+20));
+
+      // 3. Signaux
+      const sigData = [
+        {ch:'general-chat-2',type:'BUY', sym:'NQ',  tf:'15M',ep:21050,tp:21300,sl:20900,desc:'Rebond sur le support 21050 — structure haussière confirmée. RR 1:2.',st:'WIN', pnl:'+$320',d:5},
+        {ch:'general-chat-2',type:'SELL',sym:'ES',  tf:'5M', ep:5920, tp:5880, sl:5940, desc:'Rejet du niveau 5920 en prémarket. Pression vendeuse visible.',st:'WIN', pnl:'+$200',d:8},
+        {ch:'general-chat-2',type:'BUY', sym:'NQ',  tf:'15M',ep:20980,tp:21200,sl:20850,desc:'Setup long sur ouverture NY — gap up non comblé.',st:'LOSS',pnl:'-$130',d:12},
+        {ch:'general-chat-2',type:'BUY', sym:'NQ',  tf:'15M',ep:21120,tp:21380,sl:20990,desc:'Breakout de la résistance 21120 en session London.',st:'ACTIVE',pnl:null,d:1},
+        {ch:'general-chat-3',type:'BUY', sym:'BTC/USDT',tf:'1H',ep:97200,tp:99500,sl:95800,desc:'Accumulation visible sur 97K. Structure mensuelle bullish.',st:'WIN',pnl:'+$460',d:3},
+        {ch:'general-chat-3',type:'BUY', sym:'ETH/USDT',tf:'4H',ep:3620,tp:3850,sl:3500,desc:'Retest du breakout 3600 — bon RR.',st:'WIN',pnl:'+$230',d:7},
+        {ch:'general-chat-3',type:'BUY', sym:'BTC/USDT',tf:'4H',ep:96500,tp:99000,sl:94800,desc:'Long swing — weekly demand zone. Patience requise.',st:'ACTIVE',pnl:null,d:2},
+        {ch:'general-chat-4',type:'SELL',sym:'EUR/USD',tf:'4H',ep:1.0920,tp:1.0870,sl:1.0950,desc:'EUR faible vs USD — rejet 1.0920 confirmé sur H4.',st:'WIN',pnl:'+$150',d:4},
+        {ch:'general-chat-4',type:'BUY', sym:'USD/JPY',tf:'4H',ep:149.80,tp:151.00,sl:149.00,desc:'Momentum haussier USD/JPY — BoJ accommodant.',st:'WIN',pnl:'+$240',d:16},
+        {ch:'general-chat-4',type:'SELL',sym:'EUR/USD',tf:'1H',ep:1.0890,tp:1.0830,sl:1.0920,desc:'Setup short — rejet zone premium H4. Entrée précise.',st:'ACTIVE',pnl:null,d:0},
+      ];
+      for(const s of sigData){
+        const ts=dAgo(s.d); ts.setHours(9+Math.floor(Math.random()*7),Math.floor(Math.random()*60));
+        await supabase.from('signals').insert({channel_id:s.ch,type:s.type,symbol:s.sym,timeframe:s.tf,entry_price:s.ep,take_profit:s.tp,stop_loss:s.sl,description:s.desc,status:s.st,pnl:s.pnl,author:'Admin',timestamp:ts.toISOString()});
+      }
+
+      // 4. Messages
+      const msgs = [
+        {ch:'general-chat-2',content:'Signal NQ excellent ce matin, pris mes 2R sans problème 🔥',author:'TradeurNQ',d:1,h:9},
+        {ch:'general-chat-2',content:'Pareil ! J\'attendais le retest du 21050 depuis hier soir',author:'Alex_T',d:1,h:9},
+        {ch:'general-chat-2',content:'L\'ES aussi bien réagi sur les 5870, pris +$180 rapidement',author:'Jerome_Pro',d:0,h:9},
+        {ch:'general-chat-3',content:'BTC tient bien les 97K, accumulation claire sur le volume',author:'Alex_T',d:3,h:14},
+        {ch:'general-chat-3',content:'ETH aussi — le retest 3600 est nickel pour un long swing',author:'Marie_FX',d:3,h:14},
+        {ch:'general-chat-3',content:'J\'ai pris le signal ETH hier, +$230 en 2 jours. Merci la méthode !',author:'SophieTrads',d:1,h:11},
+        {ch:'general-chat-4',content:'EUR/USD faible aujourd\'hui, le dollar reste roi 💪',author:'Marie_FX',d:4,h:10},
+        {ch:'general-chat-4',content:'USD/JPY en route vers les 150 — BoJ ne bougera pas',author:'Jerome_Pro',d:4,h:10},
+        {ch:'fondamentaux',content:'📚 Rappel : évitez de trader 30min avant/après les NFP. Les stops sautent trop facilement.',author:'Admin',d:7,h:9},
+        {ch:'fondamentaux',content:'Merci pour le breakdown. J\'évite systématiquement les NFP maintenant',author:'TradeurNQ',d:7,h:10},
+      ];
+      for(const m of msgs){
+        const ts=dAgo(m.d); ts.setHours(m.h,Math.floor(Math.random()*60));
+        await supabase.from('messages').insert({channel_id:m.ch,content:m.content,author:m.author,author_type:m.author==='Admin'?'admin':'user',created_at:ts.toISOString()});
+      }
+      alert('✅ Données démo insérées ! Recharge la page pour les voir.');
+    } catch(e){ alert('Erreur : '+(e as any).message); }
+    setSeedLoading(false);
+  };
+
   const handleLogout = async () => {
     console.log('🚪 Déconnexion admin en cours...');
 
@@ -6338,6 +6424,14 @@ const dailyPnLChartData = useMemo(
                 className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 transition-colors ${navInactive}`}
               >
                 <Send size={15} />Notif Custom
+              </button>
+              <button
+                onClick={handleSeedDemo}
+                disabled={seedLoading}
+                className={`w-full text-left px-3 py-2 rounded text-sm flex items-center gap-2 transition-colors ${navInactive}`}
+                style={{ opacity: seedLoading ? 0.5 : 1 }}
+              >
+                <span>🌱</span>{seedLoading ? 'Insertion...' : 'Données démo'}
               </button>
             </div>
           </div>
