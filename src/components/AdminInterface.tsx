@@ -3272,13 +3272,14 @@ const dailyPnLChartData = useMemo(
         {ch:'general-chat-4',type:'BUY', sym:'USD/JPY',tf:'4H',ep:149.80,tp:151.00,sl:149.00,desc:'Momentum haussier USD/JPY — BoJ accommodant.',st:'WIN',pnl:'+$240',d:16},
         {ch:'general-chat-4',type:'SELL',sym:'EUR/USD',tf:'1H',ep:1.0890,tp:1.0830,sl:1.0920,desc:'Setup short — rejet zone premium H4. Entrée précise.',st:'ACTIVE',pnl:null,d:0},
       ];
-      for(const s of sigData){
+      const signalsToInsert = sigData.map(s => {
         const ts=dAgo(s.d); ts.setHours(9+Math.floor(Math.random()*7),Math.floor(Math.random()*60));
-        await supabase.from('signals').insert({channel_id:s.ch,type:s.type,symbol:s.sym,timeframe:s.tf,entry_price:s.ep,take_profit:s.tp,stop_loss:s.sl,description:s.desc,status:s.st,pnl:s.pnl,author:'Admin',timestamp:ts.toISOString()});
-      }
+        return {channel_id:s.ch,type:s.type,symbol:s.sym,timeframe:s.tf,entry_price:s.ep,take_profit:s.tp,stop_loss:s.sl,description:s.desc,status:s.st,pnl:s.pnl,author:'Admin',timestamp:ts.toISOString()};
+      });
+      await supabase.from('signals').insert(signalsToInsert);
 
       // 4. Messages
-      const msgs = [
+      const msgsRaw = [
         {ch:'general-chat-2',content:'Signal NQ excellent ce matin, pris mes 2R sans problème 🔥',author:'TradeurNQ',d:1,h:9},
         {ch:'general-chat-2',content:'Pareil ! J\'attendais le retest du 21050 depuis hier soir',author:'Alex_T',d:1,h:9},
         {ch:'general-chat-2',content:'L\'ES aussi bien réagi sur les 5870, pris +$180 rapidement',author:'Jerome_Pro',d:0,h:9},
@@ -3290,10 +3291,11 @@ const dailyPnLChartData = useMemo(
         {ch:'fondamentaux',content:'📚 Rappel : évitez de trader 30min avant/après les NFP. Les stops sautent trop facilement.',author:'Admin',d:7,h:9},
         {ch:'fondamentaux',content:'Merci pour le breakdown. J\'évite systématiquement les NFP maintenant',author:'TradeurNQ',d:7,h:10},
       ];
-      for(const m of msgs){
+      const msgsToInsert = msgsRaw.map(m => {
         const ts=dAgo(m.d); ts.setHours(m.h,Math.floor(Math.random()*60));
-        await supabase.from('messages').insert({channel_id:m.ch,content:m.content,author:m.author,author_type:m.author==='Admin'?'admin':'user',created_at:ts.toISOString()});
-      }
+        return {channel_id:m.ch,content:m.content,author:m.author,author_type:m.author==='Admin'?'admin':'user',created_at:ts.toISOString()};
+      });
+      await supabase.from('messages').insert(msgsToInsert);
       alert('✅ Données démo insérées ! Recharge la page pour les voir.');
     } catch(e){ alert('Erreur : '+(e as any).message); }
     setSeedLoading(false);
